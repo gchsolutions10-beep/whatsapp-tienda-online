@@ -97,6 +97,21 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 .bubble.tienda { align-self: flex-end; background: var(--bubble-store); border-color: transparent; border-top-right-radius: 4px; }
 .bubble time { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 2px; text-align: right; font-variant-numeric: tabular-nums; }
 .hist-empty { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
+.bubble .meta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 2px; }
+.bubble .meta time { margin: 0; }
+.mini { border: 0; background: transparent; color: var(--muted); font-size: 0.72rem; padding: 2px 6px; border-radius: 6px; }
+.mini:hover { background: var(--surface-2); color: var(--ink); }
+.mini.danger { color: var(--bad); }
+.bubble.editing { max-width: 100%; width: 100%; display: grid; gap: 6px; }
+.bubble.editing textarea { min-height: 90px; }
+.bubble.editing .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.bubble.editing select { width: auto; }
+.import { display: grid; gap: 10px; border: 1px dashed var(--accent); border-radius: var(--radius); padding: 12px; background: var(--surface-2); }
+.import textarea { min-height: 140px; font-size: 0.85rem; }
+.senders { display: grid; gap: 6px; }
+.senders label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.88rem; }
+.senders select { width: auto; }
+.import .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
 
 .compose { display: grid; gap: 10px; }
 .compose .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -135,6 +150,12 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 .price { font-family: var(--font-display); font-weight: 700; color: var(--pink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .card pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-body); font-size: 0.85rem; color: var(--muted); max-height: 160px; overflow: hidden; mask-image: linear-gradient(#000 75%, transparent); -webkit-mask-image: linear-gradient(#000 75%, transparent); }
 .card .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.thumb { width: 100%; aspect-ratio: 1 / 1; max-width: 100%; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+.sug .foto { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 8px; }
+.sug .foto img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }
+.sug .foto .acts { flex-direction: column; align-items: stretch; }
+.foto-ed { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.foto-ed img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 .confirm { display: inline-flex; gap: 6px; align-items: center; font-size: 0.82rem; color: var(--bad); }
 
 /* Assistant */
@@ -229,11 +250,23 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <div class="panel compose">
           <label class="f" for="msg-in">Mensaje del cliente</label>
           <textarea id="msg-in" rows="3" placeholder="Pega aquí lo que te escribió el cliente…"></textarea>
-          <div class="hint">¿Te mandó una nota de voz? Escribe un resumen, por ejemplo: «pregunta si llega a Santiago y cuánto tarda».</div>
+          <div class="hint">¿Te mandó una nota de voz? Escribe un resumen, por ejemplo: «pregunta si llega a Santiago y cuánto tarda». Si pegas un chat completo copiado de WhatsApp, lo detecto y lo ordeno solo.</div>
           <div class="row">
             <button id="btn-sugerir" class="btn primary">✨ Sugerir respuestas</button>
             <button id="btn-guardar-msg" class="btn">Solo guardar en el historial</button>
             <button id="btn-otra" class="btn ghost" hidden>Otra versión</button>
+            <button id="btn-import" class="btn ghost">📋 Pegar chat completo</button>
+          </div>
+          <div id="import" class="import" hidden>
+            <label class="f" for="import-in">Chat copiado de WhatsApp (selecciona los mensajes en WhatsApp, copia y pega aquí)</label>
+            <textarea id="import-in" placeholder="[7:09 p.m., 27/11/2026] +1 (809) 207-6883: ¿Cuál es el proceso de entrega?"></textarea>
+            <div id="import-info" class="hint"></div>
+            <div id="senders" class="senders"></div>
+            <div class="row">
+              <button id="import-cancel" class="btn ghost sm">Cancelar</button>
+              <button id="import-add" class="btn sm" disabled>Agregar al historial</button>
+              <button id="import-replace" class="btn primary sm" disabled>Reemplazar historial</button>
+            </div>
           </div>
           <div class="quick"><span>Respuestas rápidas</span><div id="chips" class="chips"></div></div>
         </div>
@@ -256,6 +289,11 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <label class="f">Precio (RD$)<input id="ep-precio" type="number" min="0" step="1"></label>
       </div>
       <label class="f">Mensaje de información<textarea id="ep-mensaje"></textarea></label>
+      <div class="foto-ed" id="ep-foto-box">
+        <img id="ep-foto-prev" alt="Foto del producto" hidden>
+        <label class="f">Foto del producto<input id="ep-foto" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <button type="button" id="ep-foto-quitar" class="btn sm ghost" hidden>Quitar foto</button>
+      </div>
       <label class="f">Notas para la IA (no se envían al cliente)<input id="ep-notas" type="text" placeholder="Ej.: no hacer promesas médicas, viene en caja discreta"></label>
       <div class="row"><label><input id="ep-activo" type="checkbox" checked> Disponible</label><button type="button" class="btn ghost" data-cancel="productos">Cancelar</button><button class="btn primary">Guardar producto</button></div>
     </form>
@@ -301,7 +339,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   ];
   const estadoInfo = (k) => ESTADOS.find((e) => e[0] === k) || ESTADOS[0];
   const S = { productos: [], plantillas: [], clientes: [], config: {}, sel: null, sugs: {}, notas: {}, asist: [], loaded: {} };
-  let db = null, sample = null, toolsOk = false;
+  let db = null, sample = null, toolsOk = false, assets = null, downloads = null;
 
   // ---------- helpers ----------
   function h(tag, attrs, ...kids) {
@@ -341,6 +379,30 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     invalid_json: "La respuesta llegó incompleta. Toca de nuevo para reintentar.",
   }[e && e.code] || "No se pudo completar. Intenta de nuevo.");
   const cliente = () => S.clientes.find((c) => c.id === S.sel);
+  const fotoUrl = (p) => (p && p.foto && /^[0-9a-f]{32}$/.test(p.foto) ? "/_blob/" + p.foto : "");
+  const prodEnTexto = (t) => { const low = String(t || "").toLowerCase(); return S.productos.find((p) => p.foto && p.nombre && low.includes(p.nombre.toLowerCase().replace(/^dron /, ""))); };
+  async function aPng(url) {
+    const blob = await (await fetch(url)).blob();
+    if (blob.type === "image/png") return blob;
+    const bmp = await createImageBitmap(blob); const cv = document.createElement("canvas"); cv.width = bmp.width; cv.height = bmp.height;
+    cv.getContext("2d").drawImage(bmp, 0, 0); return await new Promise((r) => cv.toBlob(r, "image/png"));
+  }
+  function copiarFoto(p) {
+    const url = fotoUrl(p); if (!url) return;
+    try {
+      if (!window.ClipboardItem || !navigator.clipboard?.write) throw new Error("x");
+      navigator.clipboard.write([new ClipboardItem({ "image/png": aPng(url) })])
+        .then(() => toast("Foto copiada ✓ Pégala en WhatsApp con Ctrl+V"), () => toast("No se pudo copiar la foto. Usa «Descargar foto»."));
+    } catch { toast("Tu navegador no copia fotos. Usa «Descargar foto»."); }
+  }
+  async function bajarFoto(p) {
+    const url = fotoUrl(p); if (!url) return;
+    if (!downloads) return toast("Descargar no está disponible aquí. Mantén presionada la foto para guardarla.");
+    try { const blob = await (await fetch(url)).blob(); const ext = (blob.type.split("/")[1] || "jpg").replace("jpeg", "jpg"); await downloads.save({ filename: (p.nombre || "producto").replace(/[^\w\- ]+/g, "") + "." + ext, data: blob }); }
+    catch (e) { if (e && e.code !== "cancelled" && e.code !== "declined") toast("No se pudo descargar la foto"); }
+  }
+  const fotoBox = (p) => h("div", { class: "foto" }, h("img", { src: fotoUrl(p), alt: "Foto de " + (p.nombre || "producto") }),
+    h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => copiarFoto(p) }, "Copiar foto"), h("button", { class: "btn sm ghost", onclick: () => bajarFoto(p) }, "Descargar foto")));
 
   // ---------- tabs ----------
   const VIEWS = ["chats", "productos", "plantillas", "asistente"];
@@ -371,7 +433,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   }
 
   function select(id) {
-    if (S.sel !== id) { $("msg-in").value = ""; }
+    if (S.sel !== id) { $("msg-in").value = ""; S.editMsg = null; $("import").hidden = true; }
     S.sel = id; renderLista(); renderConv();
     $("v-chats").classList.toggle("has-sel", !!id);
   }
@@ -394,13 +456,34 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     const box = $("historial"); box.replaceChildren();
     const hst = c.historial || [];
     if (!hst.length) box.append(h("div", { class: "hist-empty" }, "Aquí se irá guardando la conversación con este cliente."));
-    for (const m of hst) box.append(h("div", { class: "bubble " + (m.de === "tienda" ? "tienda" : "cliente") }, m.texto, h("time", {}, hora(m.ts))));
-    box.scrollTop = box.scrollHeight;
+    const ed = S.editMsg && S.editMsg.cid === c.id ? S.editMsg : null;
+    hst.forEach((m, i) => {
+      const side = m.de === "tienda" ? "tienda" : "cliente";
+      if (ed && ed.idx === i) {
+        const ta = h("textarea", { "aria-label": "Editar mensaje" }); ta.value = ed.texto;
+        ta.addEventListener("input", () => { ed.texto = ta.value; });
+        const sel = h("select", { "aria-label": "Quién lo escribió" }, h("option", { value: "cliente" }, "Lo escribió el cliente"), h("option", { value: "tienda" }, "Lo escribí yo (tienda)"));
+        sel.value = ed.de; sel.addEventListener("change", () => { ed.de = sel.value; });
+        box.append(h("div", { class: "bubble editing " + side }, ta, h("div", { class: "row" }, sel,
+          h("button", { class: "btn sm ghost", onclick: () => { S.editMsg = null; renderHist(cliente()); } }, "Cancelar"),
+          h("button", { class: "btn sm primary", onclick: () => editMsg(c.id, i, ed) }, "Guardar cambio"))));
+        setTimeout(() => ta.focus(), 0);
+        return;
+      }
+      const meta = h("div", { class: "meta" }, h("time", {}, hora(m.ts)),
+        h("button", { class: "mini", title: "Editar", onclick: () => { S.editMsg = { cid: c.id, idx: i, texto: m.texto, de: side }; renderHist(cliente()); } }, "Editar"));
+      const delWrap = h("span", {});
+      const resetDel = () => delWrap.replaceChildren(h("button", { class: "mini danger", title: "Borrar", onclick: () => delWrap.replaceChildren(
+        h("button", { class: "mini danger", onclick: () => delMsg(c.id, i) }, "¿Borrar? Sí"), h("button", { class: "mini", onclick: resetDel }, "No")) }, "Borrar"));
+      resetDel(); meta.append(delWrap);
+      box.append(h("div", { class: "bubble " + side }, m.texto, meta));
+    });
+    if (!ed) box.scrollTop = box.scrollHeight;
   }
 
   function renderChips() {
     const box = $("chips"); box.replaceChildren();
-    for (const p of S.productos.filter((p) => p.activo !== false)) box.append(h("button", { class: "chip prod", onclick: () => addCard(p.nombre, p.mensaje || "") }, "📦 " + p.nombre));
+    for (const p of S.productos.filter((p) => p.activo !== false)) box.append(h("button", { class: "chip prod", onclick: () => addCard(p.nombre, p.mensaje || "", p.id) }, "📦 " + p.nombre));
     for (const t of S.plantillas) box.append(h("button", { class: "chip", onclick: () => addCard(t.titulo, personalizar(t.texto)) }, t.titulo));
     if (!S.productos.length && !S.plantillas.length) box.append(h("span", { class: "hint" }, "Agrega productos y mensajes guardados para tenerlos aquí a un toque."));
   }
@@ -410,9 +493,9 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     return primer ? String(t || "").replace(/\bMar[ií]a\b/g, primer) : String(t || "");
   }
 
-  function addCard(titulo, texto) {
+  function addCard(titulo, texto, prodId) {
     if (!S.sel) return;
-    (S.sugs[S.sel] ||= []).unshift({ titulo, texto, enviada: false });
+    (S.sugs[S.sel] ||= []).unshift({ titulo, texto, enviada: false, prodId });
     renderSugs();
   }
 
@@ -432,6 +515,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
       box.append(h("div", { class: "sug" + (s.enviada ? " sent" : "") },
         h("h3", {}, s.titulo || "Respuesta", s.enviada ? h("span", { class: "sent-tag" }, "Enviada ✓") : null),
         ta,
+        (() => { const p = (s.prodId && S.productos.find((x) => x.id === s.prodId)) || prodEnTexto(s.texto); return p && fotoUrl(p) ? fotoBox(p) : null; })(),
         h("div", { class: "acts" }, wa,
           h("button", { class: "btn sm", onclick: async () => { if (await copy(s.texto, ta)) marcar(); } }, "Copiar"),
           !s.enviada ? h("button", { class: "btn sm ghost", onclick: marcar }, "Marcar enviada") : null,
@@ -441,11 +525,101 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   }
 
   // ---------- writes ----------
-  async function saveCliente(id, patch) {
-    if (!db) return toast("Sin conexión con el almacenamiento");
-    try { await db.doc("clientes/" + id).update({ ...patch, updatedAt: Date.now() }); }
-    catch (e) { toast(e.code === "quota_exceeded" ? "El almacenamiento está lleno. Borra clientes viejos." : "No se pudo guardar"); }
+  let saveChain = Promise.resolve();
+  function saveCliente(id, patch, okMsg) {
+    if (!db) { toast("Sin conexión con el almacenamiento"); return Promise.resolve(); }
+    saveChain = saveChain.then(async () => {
+      try { await db.doc("clientes/" + id).update({ ...patch, updatedAt: Date.now() }); if (okMsg) toast(okMsg); }
+      catch (e) { toast(e.code === "quota_exceeded" ? "El almacenamiento está lleno. Borra clientes viejos." : "No se pudo guardar"); }
+    });
+    return saveChain;
   }
+  async function editMsg(cid, idx, ed) {
+    const c = S.clientes.find((x) => x.id === cid); if (!c) return;
+    const hist = [...(c.historial || [])]; if (!hist[idx]) return;
+    const texto = String(ed.texto || "").trim(); if (!texto) return toast("El mensaje no puede quedar vacío. Usa Borrar.");
+    hist[idx] = { ...hist[idx], texto, de: ed.de };
+    S.editMsg = null; await saveCliente(cid, { historial: hist }, "Mensaje corregido ✓");
+  }
+  async function delMsg(cid, idx) {
+    const c = S.clientes.find((x) => x.id === cid); if (!c) return;
+    const hist = (c.historial || []).filter((_, i) => i !== idx);
+    await saveCliente(cid, { historial: hist }, "Mensaje borrado");
+  }
+
+  // ---------- importar chat copiado de WhatsApp ----------
+  const MES = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, sept: 9, oct: 10, nov: 11, dic: 12 };
+  function mkTs(d, mo, y, hh, mm, ap) {
+    y = +y; if (y < 100) y += 2000; hh = +hh;
+    if (ap) { ap = ap.toLowerCase(); if (ap === "p" && hh < 12) hh += 12; if (ap === "a" && hh === 12) hh = 0; }
+    const t = new Date(y, +mo - 1, +d, hh, +mm).getTime(); return isNaN(t) ? Date.now() : t;
+  }
+  const AMPM = "(?:\\s*([ap])\\.?\\s*m\\.?)?";
+  const RX = [
+    // [7:09 p.m., 27/11/2026] Nombre: texto
+    { re: new RegExp("^\\[(\\d{1,2}):(\\d{2})(?::\\d{2})?" + AMPM + ",\\s*(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2,4})\\]\\s*([^:]{1,60}?):\\s?(.*)$", "i"), f: (m) => [mkTs(m[4], m[5], m[6], m[1], m[2], m[3]), m[7], m[8]] },
+    // [27/11/2026, 7:09 p.m.] Nombre: texto
+    { re: new RegExp("^\\[(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2,4}),?\\s*(\\d{1,2}):(\\d{2})(?::\\d{2})?" + AMPM + "\\]\\s*([^:]{1,60}?):\\s?(.*)$", "i"), f: (m) => [mkTs(m[1], m[2], m[3], m[4], m[5], m[6]), m[7], m[8]] },
+    // 27/11/2026, 7:09 p.m. - Nombre: texto  (chat exportado)
+    { re: new RegExp("^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2,4}),?\\s*(\\d{1,2}):(\\d{2})" + AMPM + "\\s*[-–]\\s*([^:]{1,60}?):\\s?(.*)$", "i"), f: (m) => [mkTs(m[1], m[2], m[3], m[4], m[5], m[6]), m[7], m[8]] },
+  ];
+  function parseChat(raw) {
+    const lines = String(raw || "").replace(/[\u202f\u00a0\u200e\u200f]/g, " ").split(/\r?\n/);
+    const out = []; let n = 0;
+    for (const line of lines) {
+      let hit = null;
+      for (const r of RX) { const m = line.trim().match(r.re); if (m) { hit = r.f(m); break; } }
+      if (hit) { n++; out.push({ ts: hit[0], sender: hit[1].trim(), texto: hit[2] }); }
+      else if (out.length) out[out.length - 1].texto += "\n" + line;
+    }
+    for (const m of out) m.texto = m.texto.replace(/\s+$/, "").replace(/^\s+/, "");
+    return n ? out.filter((m) => m.texto) : null;
+  }
+  const esTienda = (name) => /store|trend|trand|tienda/i.test(name) || (S.config.nombre && name.toLowerCase() === String(S.config.nombre).toLowerCase());
+  const pareceTel = (name) => /^[+\d][\d\s()\-]{6,}$/.test(name);
+  let imp = null;
+  function openImport(text) {
+    $("import").hidden = false; if (text != null) $("import-in").value = text; analizarImport(); $("import-in").focus();
+  }
+  function analizarImport() {
+    const msgs = parseChat($("import-in").value);
+    const box = $("senders"); box.replaceChildren();
+    $("import-add").disabled = $("import-replace").disabled = !msgs;
+    if (!msgs) { imp = null; $("import-info").textContent = $("import-in").value.trim() ? "No reconozco el formato. Cada mensaje debe empezar como en WhatsApp: [hora, fecha] Nombre: mensaje" : ""; return; }
+    const senders = [...new Set(msgs.map((m) => m.sender))];
+    const roles = {};
+    for (const s of senders) roles[s] = esTienda(s) ? "tienda" : "cliente";
+    if (senders.length === 2 && senders.every((s) => roles[s] === "cliente")) { const t = senders.find((s) => !pareceTel(s)); if (t) roles[t] = "tienda"; }
+    imp = { msgs, roles };
+    $("import-info").textContent = `Encontré ${msgs.length} mensajes. Revisa quién es quién:`;
+    for (const s of senders) {
+      const sel = h("select", { "aria-label": "Rol de " + s }, h("option", { value: "cliente" }, "Cliente"), h("option", { value: "tienda" }, "Yo (tienda)"));
+      sel.value = roles[s]; sel.addEventListener("change", () => { imp.roles[s] = sel.value; });
+      box.append(h("label", {}, h("strong", {}, s), "→", sel, h("span", { class: "hint" }, msgs.filter((m) => m.sender === s).length + " mensajes")));
+    }
+  }
+  async function aplicarImport(reemplazar) {
+    const c = cliente(); if (!c || !imp) return;
+    const nuevos = imp.msgs.map((m) => ({ de: imp.roles[m.sender], texto: m.texto, ts: m.ts }));
+    let hist = reemplazar ? nuevos : [...(c.historial || []), ...nuevos];
+    const seen = new Set();
+    hist = hist.sort((a, b) => a.ts - b.ts).filter((m) => { const k = m.de + "|" + m.texto; if (seen.has(k)) return false; seen.add(k); return true; }).slice(-300);
+    const patch = { historial: hist };
+    const telSender = Object.keys(imp.roles).find((s) => imp.roles[s] === "cliente" && pareceTel(s));
+    if (telSender && !c.telefono) patch.telefono = telSender;
+    if ((c.estado || "nuevo") === "nuevo" && nuevos.some((m) => m.de === "tienda")) patch.estado = "interesado";
+    await saveCliente(c.id, patch, `Historial ${reemplazar ? "reconstruido" : "actualizado"} ✓ (${hist.length} mensajes)`);
+    $("import").hidden = true; $("import-in").value = ""; imp = null; analizarImport();
+  }
+  $("btn-import").addEventListener("click", () => ($("import").hidden ? openImport() : ($("import").hidden = true)));
+  $("import-in").addEventListener("input", analizarImport);
+  $("import-cancel").addEventListener("click", () => { $("import").hidden = true; });
+  $("import-add").addEventListener("click", () => aplicarImport(false));
+  $("import-replace").addEventListener("click", () => aplicarImport(true));
+  $("msg-in").addEventListener("paste", (e) => {
+    const t = e.clipboardData && e.clipboardData.getData("text"); const msgs = t && parseChat(t);
+    if (msgs && msgs.length) { e.preventDefault(); openImport(t); toast("Detecté un chat de WhatsApp: revisa y guárdalo"); }
+  });
   async function logMsg(de, texto) {
     const c = cliente(); texto = String(texto || "").trim(); if (!c || !texto) return;
     const hist = [...(c.historial || []), { de, texto, ts: Date.now() }].slice(-150);
@@ -467,11 +641,17 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   $("buscar").addEventListener("input", renderLista);
   $("btn-back").addEventListener("click", () => select(null));
   $("c-estado").append(...ESTADOS.map(([k, l]) => h("option", { value: k }, l)));
-  $("c-nombre").addEventListener("change", (e) => S.sel && saveCliente(S.sel, { nombre: e.target.value.trim() }));
-  $("c-tel").addEventListener("change", (e) => S.sel && saveCliente(S.sel, { telefono: e.target.value.trim() }));
+  const timers = {};
+  function autoSave(el, makePatch) {
+    const run = () => { clearTimeout(timers[el.id]); timers[el.id] = null; if (S.sel) saveCliente(S.sel, makePatch(el.value.trim()), "Guardado ✓"); };
+    el.addEventListener("input", () => { clearTimeout(timers[el.id]); timers[el.id] = setTimeout(run, 900); });
+    el.addEventListener("change", () => { if (timers[el.id]) run(); });
+  }
+  autoSave($("c-nombre"), (v) => ({ nombre: v }));
+  autoSave($("c-tel"), (v) => ({ telefono: v }));
   $("c-estado").addEventListener("change", (e) => S.sel && saveCliente(S.sel, { estado: e.target.value }));
   for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) {
-    $("p-" + k).addEventListener("change", (e) => { const c = cliente(); if (c) saveCliente(c.id, { pedido: { ...(c.pedido || {}), [k]: e.target.value.trim() } }); });
+    autoSave($("p-" + k), (v) => ({ pedido: { [k]: v } }));
   }
   $("btn-copiar-pedido").addEventListener("click", () => {
     const c = cliente(); if (!c) return; const p = c.pedido || {};
@@ -566,7 +746,7 @@ Responde SOLO con JSON con esta forma:
   function openEditor(kind, item) {
     editing[kind] = item ? item.id : null;
     const f = $("ed-" + kind); f.hidden = false;
-    if (kind === "productos") { $("ep-nombre").value = item?.nombre || ""; $("ep-precio").value = item?.precio ?? ""; $("ep-mensaje").value = item?.mensaje || ""; $("ep-notas").value = item?.notas || ""; $("ep-activo").checked = item ? item.activo !== false : true; $("ep-nombre").focus(); }
+    if (kind === "productos") { editFoto = { id: item?.foto || "", file: null }; $("ep-foto").value = ""; pintarFotoEd(); $("ep-nombre").value = item?.nombre || ""; $("ep-precio").value = item?.precio ?? ""; $("ep-mensaje").value = item?.mensaje || ""; $("ep-notas").value = item?.notas || ""; $("ep-activo").checked = item ? item.activo !== false : true; $("ep-nombre").focus(); }
     else { $("et-titulo").value = item?.titulo || ""; $("et-texto").value = item?.texto || ""; $("et-titulo").focus(); }
     f.scrollIntoView({ block: "nearest" });
   }
@@ -577,9 +757,25 @@ Responde SOLO con JSON con esta forma:
     const ref = id ? db.doc(kind + "/" + id) : db.collection(kind).doc();
     try { await ref.set({ ...data, updatedAt: Date.now() }); return ref.id; } catch (e) { toast(e.code === "quota_exceeded" ? "El almacenamiento está lleno" : "No se pudo guardar"); return null; }
   }
+  let editFoto = { id: "", file: null };
+  function pintarFotoEd() {
+    $("ep-foto-box").hidden = !assets && !editFoto.id;
+    $("ep-foto").closest("label").hidden = !assets;
+    const prev = $("ep-foto-prev");
+    const src = editFoto.file ? URL.createObjectURL(editFoto.file) : fotoUrl({ foto: editFoto.id });
+    prev.hidden = !src; if (src) prev.src = src;
+    $("ep-foto-quitar").hidden = !src;
+  }
+  $("ep-foto").addEventListener("change", (e) => { editFoto.file = e.target.files[0] || null; pintarFotoEd(); });
+  $("ep-foto-quitar").addEventListener("click", () => { editFoto = { id: "", file: null }; $("ep-foto").value = ""; pintarFotoEd(); });
   $("ed-productos").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const ok = await saveItem("productos", editing.productos, { nombre: $("ep-nombre").value.trim(), precio: Number($("ep-precio").value) || 0, mensaje: $("ep-mensaje").value, notas: $("ep-notas").value.trim(), activo: $("ep-activo").checked });
+    let foto = editFoto.id;
+    if (editFoto.file && assets) {
+      try { toast("Subiendo foto…"); foto = (await assets.upload(editFoto.file)).id; }
+      catch (e) { return toast("No se pudo subir la foto. Usa una imagen JPG o PNG de menos de 20 MB."); }
+    }
+    const ok = await saveItem("productos", editing.productos, { foto, orden: (S.productos.find((x) => x.id === editing.productos) || {}).orden ?? 99, nombre: $("ep-nombre").value.trim(), precio: Number($("ep-precio").value) || 0, mensaje: $("ep-mensaje").value, notas: $("ep-notas").value.trim(), activo: $("ep-activo").checked });
     if (ok) { $("ed-productos").hidden = true; toast("Producto guardado"); }
   });
   $("ed-plantillas").addEventListener("submit", async (ev) => {
@@ -598,10 +794,11 @@ Responde SOLO con JSON con esta forma:
     if (!S.loaded.productos) return g.append(h("div", { class: "list-empty" }, "Cargando productos…"));
     if (!S.productos.length) return g.append(h("div", { class: "panel empty" }, h("h2", {}, "Aún no hay productos"), h("p", {}, "Toca «+ Agregar producto» o pídeselo al Asistente IA.")));
     for (const p of S.productos) g.append(h("article", { class: "card" + (p.activo === false ? " off" : "") },
+      fotoUrl(p) ? h("img", { class: "thumb", src: fotoUrl(p), alt: "Foto de " + (p.nombre || "producto"), loading: "lazy" }) : null,
       h("div", { class: "card-top" }, h("h3", {}, p.nombre || "Sin nombre"), h("span", { class: "price" }, money(p.precio))),
       p.activo === false ? h("span", { class: "pill e-perdido" }, "No disponible") : null,
       h("pre", {}, p.mensaje || "Sin mensaje"),
-      h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => openEditor("productos", p) }, "Editar"), h("button", { class: "btn sm", onclick: (e) => copy(p.mensaje || "") }, "Copiar mensaje"), delBtn("productos", p.id))));
+      h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => openEditor("productos", p) }, "Editar"), h("button", { class: "btn sm", onclick: (e) => copy(p.mensaje || "") }, "Copiar mensaje"), fotoUrl(p) ? h("button", { class: "btn sm", onclick: () => copiarFoto(p) }, "Copiar foto") : null, delBtn("productos", p.id))));
   }
   function renderPlantillas() {
     const g = $("grid-plantillas"); g.replaceChildren();
@@ -628,7 +825,7 @@ Responde SOLO con JSON con esta forma:
   const asistTools = () => [
     { name: "guardar_producto", description: "Crea o actualiza un producto del catálogo. Para actualizar, pasa el id existente.",
       inputSchema: { type: "object", properties: { id: { type: "string", description: "id del producto existente (vacío para crear)" }, nombre: { type: "string" }, precio: { type: "number", description: "precio en pesos dominicanos" }, mensaje: { type: "string", description: "mensaje de información para WhatsApp" }, notas: { type: "string" }, activo: { type: "boolean" } }, required: ["nombre"] },
-      async execute(i) { const prev = i.id ? S.productos.find((p) => p.id === i.id) : null; const id = await saveItem("productos", prev ? prev.id : null, { nombre: String(i.nombre), precio: Number(i.precio ?? prev?.precio ?? 0), mensaje: String(i.mensaje ?? prev?.mensaje ?? ""), notas: String(i.notas ?? prev?.notas ?? ""), activo: i.activo ?? prev?.activo ?? true }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
+      async execute(i) { const prev = i.id ? S.productos.find((p) => p.id === i.id) : null; const id = await saveItem("productos", prev ? prev.id : null, { nombre: String(i.nombre), precio: Number(i.precio ?? prev?.precio ?? 0), mensaje: String(i.mensaje ?? prev?.mensaje ?? ""), notas: String(i.notas ?? prev?.notas ?? ""), activo: i.activo ?? prev?.activo ?? true, foto: prev?.foto || "", orden: prev?.orden ?? 99 }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
     { name: "guardar_mensaje", description: "Crea o actualiza un mensaje guardado (plantilla). Para actualizar, pasa el id.",
       inputSchema: { type: "object", properties: { id: { type: "string" }, titulo: { type: "string" }, texto: { type: "string" } }, required: ["titulo", "texto"] },
       async execute(i) { const prev = i.id ? S.plantillas.find((p) => p.id === i.id) : null; const id = await saveItem("plantillas", prev ? prev.id : null, { titulo: String(i.titulo), texto: String(i.texto) }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
@@ -661,8 +858,8 @@ Responde SOLO con JSON con esta forma:
   (async () => {
     const use = window.claude && window.claude.use;
     if (!use) { status("Abre esta página dentro de Claude para guardar clientes y usar la IA."); S.loaded = { clientes: true, productos: true, plantillas: true }; renderAll(); return; }
-    const [dbNs, sampleNs] = await Promise.all([use("db").catch(() => null), use("sample").catch(() => null)]);
-    db = dbNs; sample = sampleNs;
+    const [dbNs, sampleNs, assetsNs, dlNs] = await Promise.all([use("db").catch(() => null), use("sample").catch(() => null), use("assets").catch(() => null), use("downloads").catch(() => null)]);
+    db = dbNs; sample = sampleNs; assets = assetsNs; downloads = dlNs;
     if (sample) { try { const lim = await sample.limits(); toolsOk = !!lim.tools; } catch { toolsOk = false; } }
     else { $("btn-sugerir").disabled = true; $("btn-sugerir").title = "La IA no está disponible en esta vista"; }
     renderAsist();
