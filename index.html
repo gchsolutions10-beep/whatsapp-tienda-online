@@ -1,0 +1,685 @@
+<title>Trendy's Store Ventas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a sales desk — client list on the left, the live conversation and AI suggestions on the right; catalog tabs behind a top bar. */
+:root {
+  --bg: #f6f2fd; --surface: #ffffff; --surface-2: #faf7ff; --ink: #23133f; --muted: #6e6384; --line: #e6ddf5;
+  --accent: #6d28d9; --accent-ink: #ffffff; --accent-soft: #efe7fd; --pink: #d63f8c; --pink-soft: #fde6f1;
+  --bubble-client: #ffffff; --bubble-store: #efe7fd;
+  --ok: #2e7d32; --ok-soft: #e3f2e4; --warn: #9a5b00; --warn-soft: #fdf0dc; --info: #1f5fae; --info-soft: #e3edf9; --bad: #b3261e; --bad-soft: #fbe5e3;
+  --font-display: "Fredoka", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #150f22; --surface: #1e1730; --surface-2: #251c3a; --ink: #f0eafb; --muted: #a99cc4; --line: #33284a;
+  --accent: #b794f6; --accent-ink: #1a0f2e; --accent-soft: #2f2250; --pink: #f49ac8; --pink-soft: #3d1f33;
+  --bubble-client: #251c3a; --bubble-store: #2f2250;
+  --ok: #86c98a; --ok-soft: #1f3321; --warn: #f0b45c; --warn-soft: #3a2c14; --info: #8fbaf0; --info-soft: #1a2a40; --bad: #f28b82; --bad-soft: #3e1f1c;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #150f22; --surface: #1e1730; --surface-2: #251c3a; --ink: #f0eafb; --muted: #a99cc4; --line: #33284a;
+  --accent: #b794f6; --accent-ink: #1a0f2e; --accent-soft: #2f2250; --pink: #f49ac8; --pink-soft: #3d1f33;
+  --bubble-client: #251c3a; --bubble-store: #2f2250;
+  --ok: #86c98a; --ok-soft: #1f3321; --warn: #f0b45c; --warn-soft: #3a2c14; --info: #8fbaf0; --info-soft: #1a2a40; --bad: #f28b82; --bad-soft: #3e1f1c;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1280px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand > div { display: flex; flex-direction: column; line-height: 1.15; }
+.mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #9b6cf0, #5b21b6 70%); border: 3px solid #e9d8ff; color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; flex: none; box-shadow: 0 2px 6px rgba(91,33,182,.3); }
+.mark span { color: #ffc2e2; font-size: .8rem; margin-left: 1px; }
+.brand h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
+.brand h1 span { color: var(--pink); }
+.brand small { color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.tabs { display: flex; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; overflow-x: auto; max-width: 100%; }
+.tabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; font-weight: 500; white-space: nowrap; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+
+main { max-width: 1280px; margin: 0 auto; padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.status { font-size: 0.85rem; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-weight: 500; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn.sm { padding: 4px 10px; font-size: 0.82rem; }
+input[type="text"], input[type="tel"], input[type="number"], input[type="search"], select, textarea { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+textarea { resize: vertical; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); font-weight: 500; min-width: 0; }
+
+/* Chats */
+.chats { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.clist { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); max-height: calc(100vh - 100px); display: flex; flex-direction: column; }
+.clist-head { padding: 12px; display: flex; gap: 8px; border-bottom: 1px solid var(--line); }
+.clist-head input { flex: 1; min-width: 0; }
+#form-nuevo { padding: 12px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+#form-nuevo .row { display: flex; gap: 8px; justify-content: flex-end; }
+#lista-clientes { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+#lista-clientes li button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+#lista-clientes li button[aria-current="true"] { background: var(--accent-soft); }
+.cname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csnip { grid-column: 1 / -1; color: var(--muted); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: center; letter-spacing: 0.02em; }
+.e-nuevo { background: var(--info-soft); color: var(--info); }
+.e-interesado { background: var(--pink-soft); color: var(--pink); }
+.e-datos { background: var(--warn-soft); color: var(--warn); }
+.e-confirmado, .e-entregado { background: var(--ok-soft); color: var(--ok); }
+.e-perdido { background: var(--bad-soft); color: var(--bad); }
+.list-empty { padding: 20px 14px; color: var(--muted); font-size: 0.9rem; }
+
+.conv { min-width: 0; display: grid; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.empty { text-align: center; color: var(--muted); padding: 48px 20px; }
+.empty h2 { color: var(--ink); font-size: 1.25rem; margin-bottom: 6px; }
+.conv-head { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.back { display: none; }
+.pedido summary { cursor: pointer; font-weight: 600; font-family: var(--font-display); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.pedido summary small { color: var(--muted); font-weight: 400; font-family: var(--font-body); }
+.pedido-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.pedido-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; justify-content: flex-end; }
+
+.hist { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow-y: auto; padding: 4px; }
+.bubble { max-width: 80%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; border: 1px solid var(--line); }
+.bubble.cliente { align-self: flex-start; background: var(--bubble-client); border-top-left-radius: 4px; }
+.bubble.tienda { align-self: flex-end; background: var(--bubble-store); border-color: transparent; border-top-right-radius: 4px; }
+.bubble time { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 2px; text-align: right; font-variant-numeric: tabular-nums; }
+.hist-empty { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
+
+.compose { display: grid; gap: 10px; }
+.compose .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.hint { font-size: 0.8rem; color: var(--muted); }
+.quick { display: flex; flex-direction: column; gap: 6px; }
+.quick > span { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 4px 11px; font-size: 0.82rem; }
+.chip.prod { border-color: var(--pink); color: var(--pink); background: transparent; }
+.chip.prod:hover { background: var(--pink-soft); }
+.chip:hover { background: var(--accent-soft); }
+
+.ai-nota { font-size: 0.88rem; background: var(--info-soft); color: var(--info); border-radius: 8px; padding: 8px 12px; }
+.sugs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.sug { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sug h3 { font-size: 0.95rem; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.sug textarea { min-height: 150px; font-size: 0.9rem; }
+.sug .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.sug.sent { border-color: var(--ok); }
+.sent-tag { color: var(--ok); font-size: 0.75rem; font-weight: 600; }
+.thinking { color: var(--muted); font-style: italic; }
+
+/* Catalog */
+.cat-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.cat-head h2 { font-size: 1.4rem; }
+.cat-head p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+.editor { display: grid; gap: 10px; margin-bottom: 16px; }
+.editor .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+.editor textarea { min-height: 200px; }
+.editor .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card.off { opacity: 0.6; }
+.card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.card h3 { font-size: 1.05rem; }
+.price { font-family: var(--font-display); font-weight: 700; color: var(--pink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-body); font-size: 0.85rem; color: var(--muted); max-height: 160px; overflow: hidden; mask-image: linear-gradient(#000 75%, transparent); -webkit-mask-image: linear-gradient(#000 75%, transparent); }
+.card .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.confirm { display: inline-flex; gap: 6px; align-items: center; font-size: 0.82rem; color: var(--bad); }
+
+/* Assistant */
+.asist { display: grid; gap: 12px; max-width: 820px; margin: 0 auto; }
+.asist-log { display: flex; flex-direction: column; gap: 8px; min-height: 240px; }
+.asist-log .bubble { max-width: 92%; }
+.asist-form { display: flex; gap: 8px; align-items: flex-end; }
+.asist-form textarea { flex: 1; min-width: 0; }
+.ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+
+#toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 0.88rem; z-index: 20; max-width: calc(100% - 32px); }
+
+@media (max-width: 860px) {
+  .chats { grid-template-columns: minmax(0, 1fr); }
+  .clist { position: static; max-height: none; }
+  .chats.has-sel .clist { display: none; }
+  .chats:not(.has-sel) .conv { display: none; }
+  .back { display: inline-flex; }
+  .conv-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .conv-head .back { grid-column: 1 / -1; justify-self: start; }
+  .pedido-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .editor .two { grid-template-columns: minmax(0, 1fr); }
+  .bubble { max-width: 92%; }
+}
+@media (prefers-reduced-motion: no-preference) { .tabs button, .btn, .chip { transition: background-color .15s, border-color .15s; } }
+</style>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand"><div class="mark" aria-hidden="true">T<span>♥</span></div><div><h1 id="store-name">Trendy's <span>Store</span></h1><small>Tu tienda de tus artículos favoritos</small></div></div>
+    <nav class="tabs" role="tablist" aria-label="Secciones">
+      <button role="tab" data-tab="chats" aria-selected="true">Clientes</button>
+      <button role="tab" data-tab="productos" aria-selected="false">Productos</button>
+      <button role="tab" data-tab="plantillas" aria-selected="false">Mensajes guardados</button>
+      <button role="tab" data-tab="asistente" aria-selected="false">Asistente IA</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div id="status" class="status" hidden></div>
+
+  <!-- CLIENTES -->
+  <section id="v-chats" class="chats">
+    <aside class="clist">
+      <div class="clist-head">
+        <input id="buscar" type="search" placeholder="Buscar nombre o número" aria-label="Buscar cliente">
+        <button id="btn-nuevo" class="btn primary sm">+ Nuevo</button>
+      </div>
+      <form id="form-nuevo" hidden>
+        <label class="f">Nombre<input id="nuevo-nombre" type="text" placeholder="María"></label>
+        <label class="f">WhatsApp<input id="nuevo-tel" type="tel" placeholder="809 555 1234"></label>
+        <div class="row"><button type="button" id="nuevo-cancelar" class="btn ghost sm">Cancelar</button><button class="btn primary sm">Crear cliente</button></div>
+      </form>
+      <ul id="lista-clientes"><li class="list-empty">Cargando clientes…</li></ul>
+    </aside>
+
+    <div class="conv">
+      <div id="conv-vacio" class="panel empty">
+        <h2>Elige un cliente o crea uno nuevo</h2>
+        <p>Pega lo que te escribió por WhatsApp y te propongo respuestas listas para enviar.</p>
+      </div>
+      <div id="conv-main" class="conv" hidden>
+        <div class="panel conv-head">
+          <button id="btn-back" class="btn sm back">← Clientes</button>
+          <label class="f">Nombre<input id="c-nombre" type="text"></label>
+          <label class="f">WhatsApp<input id="c-tel" type="tel" placeholder="809 555 1234"></label>
+          <label class="f">Estado<select id="c-estado"></select></label>
+          <a id="c-wa" class="btn" target="_blank" rel="noopener">Abrir chat</a>
+        </div>
+
+        <details class="panel pedido" id="pedido-box">
+          <summary>Datos del pedido <small id="pedido-resumen">Sin datos todavía</small></summary>
+          <div class="pedido-grid">
+            <label class="f">Producto<input id="p-producto" type="text"></label>
+            <label class="f">Nombre y apellido<input id="p-nombre" type="text"></label>
+            <label class="f">Teléfono<input id="p-telefono" type="tel"></label>
+            <label class="f">Provincia<input id="p-provincia" type="text"></label>
+            <label class="f">Sector<input id="p-sector" type="text"></label>
+            <label class="f">Calle / referencia<input id="p-calle" type="text"></label>
+          </div>
+          <div class="pedido-actions">
+            <button id="btn-copiar-pedido" class="btn sm">Copiar pedido para la transportadora</button>
+            <span id="borrar-wrap"><button id="btn-borrar" class="btn ghost sm">Eliminar cliente</button></span>
+          </div>
+        </details>
+
+        <div class="panel">
+          <div id="historial" class="hist" aria-live="polite"></div>
+        </div>
+
+        <div class="panel compose">
+          <label class="f" for="msg-in">Mensaje del cliente</label>
+          <textarea id="msg-in" rows="3" placeholder="Pega aquí lo que te escribió el cliente…"></textarea>
+          <div class="hint">¿Te mandó una nota de voz? Escribe un resumen, por ejemplo: «pregunta si llega a Santiago y cuánto tarda».</div>
+          <div class="row">
+            <button id="btn-sugerir" class="btn primary">✨ Sugerir respuestas</button>
+            <button id="btn-guardar-msg" class="btn">Solo guardar en el historial</button>
+            <button id="btn-otra" class="btn ghost" hidden>Otra versión</button>
+          </div>
+          <div class="quick"><span>Respuestas rápidas</span><div id="chips" class="chips"></div></div>
+        </div>
+
+        <div id="ai-nota" class="ai-nota" hidden></div>
+        <div id="sugerencias" class="sugs"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCTOS -->
+  <section id="v-productos" hidden>
+    <div class="cat-head">
+      <div><h2>Productos</h2><p>El mensaje de cada producto es el que se usa cuando un cliente pide información.</p></div>
+      <button class="btn primary" data-new="productos">+ Agregar producto</button>
+    </div>
+    <form class="panel editor" id="ed-productos" hidden>
+      <div class="two">
+        <label class="f">Nombre<input id="ep-nombre" type="text" required></label>
+        <label class="f">Precio (RD$)<input id="ep-precio" type="number" min="0" step="1"></label>
+      </div>
+      <label class="f">Mensaje de información<textarea id="ep-mensaje"></textarea></label>
+      <label class="f">Notas para la IA (no se envían al cliente)<input id="ep-notas" type="text" placeholder="Ej.: no hacer promesas médicas, viene en caja discreta"></label>
+      <div class="row"><label><input id="ep-activo" type="checkbox" checked> Disponible</label><button type="button" class="btn ghost" data-cancel="productos">Cancelar</button><button class="btn primary">Guardar producto</button></div>
+    </form>
+    <div id="grid-productos" class="grid"></div>
+  </section>
+
+  <!-- PLANTILLAS -->
+  <section id="v-plantillas" hidden>
+    <div class="cat-head">
+      <div><h2>Mensajes guardados</h2><p>Tus respuestas de siempre. La IA las usa como base y aparecen como respuestas rápidas.</p></div>
+      <button class="btn primary" data-new="plantillas">+ Agregar mensaje</button>
+    </div>
+    <form class="panel editor" id="ed-plantillas" hidden>
+      <label class="f">Cuándo se usa<input id="et-titulo" type="text" required placeholder="Ej.: Cuando preguntan por ubicación"></label>
+      <label class="f">Mensaje<textarea id="et-texto"></textarea></label>
+      <div class="row"><button type="button" class="btn ghost" data-cancel="plantillas">Cancelar</button><button class="btn primary">Guardar mensaje</button></div>
+    </form>
+    <div id="grid-plantillas" class="grid"></div>
+  </section>
+
+  <!-- ASISTENTE -->
+  <section id="v-asistente" hidden>
+    <div class="asist">
+      <div class="cat-head"><div><h2>Asistente IA</h2><p>Pregunta lo que quieras o pídele que agregue o cambie productos y mensajes.</p></div><button id="asist-limpiar" class="btn ghost sm">Nueva conversación</button></div>
+      <div class="panel asist-log" id="asist-log"></div>
+      <div class="ideas" id="asist-ideas"></div>
+      <form class="asist-form" id="asist-form">
+        <textarea id="asist-in" rows="2" placeholder="Ej.: Agrega un producto: Faja moldeadora a RD$1,490…" aria-label="Mensaje para el asistente"></textarea>
+        <button class="btn primary" id="asist-send">Enviar</button>
+      </form>
+    </div>
+  </section>
+</main>
+<div id="toast" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const ESTADOS = [
+    ["nuevo", "Nuevo", "e-nuevo"], ["interesado", "Interesado", "e-interesado"], ["datos", "Esperando datos", "e-datos"],
+    ["confirmado", "Pedido confirmado", "e-confirmado"], ["entregado", "Entregado", "e-entregado"], ["perdido", "No compró", "e-perdido"],
+  ];
+  const estadoInfo = (k) => ESTADOS.find((e) => e[0] === k) || ESTADOS[0];
+  const S = { productos: [], plantillas: [], clientes: [], config: {}, sel: null, sugs: {}, notas: {}, asist: [], loaded: {} };
+  let db = null, sample = null, toolsOk = false;
+
+  // ---------- helpers ----------
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : String(kid));
+    return el;
+  }
+  let toastT;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600); }
+  function status(msg) { const s = $("status"); s.textContent = msg || ""; s.hidden = !msg; }
+  const money = (n) => "RD$" + Number(n || 0).toLocaleString("en-US");
+  const hora = (ts) => { try { const d = new Date(ts); return d.toLocaleDateString("es-DO", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("es-DO", { hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
+  function waNumber(raw) {
+    let d = String(raw || "").replace(/\D/g, "");
+    if (d.length === 10 && /^(809|829|849)/.test(d)) d = "1" + d;
+    return d;
+  }
+  function waLink(phone, text) {
+    const n = waNumber(phone);
+    return "https://wa.me/" + (n || "") + (text ? "?text=" + encodeURIComponent(text) : "");
+  }
+  async function copy(text, fallbackEl) {
+    try { await navigator.clipboard.writeText(text); toast("Copiado ✓"); return true; }
+    catch { if (fallbackEl && fallbackEl.select) { fallbackEl.focus(); fallbackEl.select(); toast("Selecciona y copia con Ctrl+C"); } else toast("No se pudo copiar"); return false; }
+  }
+  const errMsg = (e) => ({
+    not_granted: "La página no tiene permiso para usar Claude. Actívalo en el menú de permisos de la página.",
+    rate_limited: "Llegaste al límite de uso por ahora. Intenta en unos minutos.",
+    session_expired: "Tu sesión de Claude expiró. Vuelve a iniciar sesión.",
+    refused: "Claude no quiso responder ese mensaje. Prueba reformulándolo.",
+    invalid_json: "La respuesta llegó incompleta. Toca de nuevo para reintentar.",
+  }[e && e.code] || "No se pudo completar. Intenta de nuevo.");
+  const cliente = () => S.clientes.find((c) => c.id === S.sel);
+
+  // ---------- tabs ----------
+  const VIEWS = ["chats", "productos", "plantillas", "asistente"];
+  function showTab(t) {
+    if (!VIEWS.includes(t)) t = "chats";
+    for (const v of VIEWS) $("v-" + v).hidden = v !== t;
+    document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+    try { localStorage.setItem("tab", t); } catch {}
+  }
+  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+  try { showTab(localStorage.getItem("tab") || "chats"); } catch { showTab("chats"); }
+
+  // ---------- render: clientes ----------
+  function renderLista() {
+    const ul = $("lista-clientes"); ul.replaceChildren();
+    const q = $("buscar").value.trim().toLowerCase();
+    const list = S.clientes.filter((c) => !q || (c.nombre || "").toLowerCase().includes(q) || waNumber(c.telefono).includes(q.replace(/\D/g, "") || "§"));
+    if (!S.loaded.clientes) { ul.append(h("li", { class: "list-empty" }, "Cargando clientes…")); return; }
+    if (!list.length) { ul.append(h("li", { class: "list-empty" }, q ? "Ningún cliente coincide." : "Aún no tienes clientes guardados. Toca «+ Nuevo» cuando te escriba alguien.")); return; }
+    for (const c of list) {
+      const [, label, cls] = estadoInfo(c.estado);
+      const last = (c.historial || []).at(-1);
+      ul.append(h("li", {}, h("button", { "aria-current": String(c.id === S.sel), onclick: () => select(c.id) },
+        h("span", { class: "cname" }, c.nombre || "Sin nombre"), h("span", { class: "pill " + cls }, label),
+        h("span", { class: "csnip" }, last ? (last.de === "tienda" ? "Tú: " : "") + last.texto : (c.telefono || "Sin mensajes"))
+      )));
+    }
+  }
+
+  function select(id) {
+    if (S.sel !== id) { $("msg-in").value = ""; }
+    S.sel = id; renderLista(); renderConv();
+    $("v-chats").classList.toggle("has-sel", !!id);
+  }
+
+  function renderConv() {
+    const c = cliente();
+    $("conv-vacio").hidden = !!c; $("conv-main").hidden = !c;
+    if (!c) return;
+    const setVal = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ""; };
+    setVal("c-nombre", c.nombre); setVal("c-tel", c.telefono); setVal("c-estado", c.estado || "nuevo");
+    $("c-wa").href = waLink(c.telefono);
+    const p = c.pedido || {};
+    for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) setVal("p-" + k, p[k]);
+    const faltan = ["nombre", "provincia", "sector", "calle"].filter((k) => !p[k]);
+    $("pedido-resumen").textContent = !Object.values(p).some(Boolean) ? "Sin datos todavía" : faltan.length ? "Falta: " + faltan.join(", ") : "Completo ✓";
+    renderHist(c); renderSugs();
+  }
+
+  function renderHist(c) {
+    const box = $("historial"); box.replaceChildren();
+    const hst = c.historial || [];
+    if (!hst.length) box.append(h("div", { class: "hist-empty" }, "Aquí se irá guardando la conversación con este cliente."));
+    for (const m of hst) box.append(h("div", { class: "bubble " + (m.de === "tienda" ? "tienda" : "cliente") }, m.texto, h("time", {}, hora(m.ts))));
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderChips() {
+    const box = $("chips"); box.replaceChildren();
+    for (const p of S.productos.filter((p) => p.activo !== false)) box.append(h("button", { class: "chip prod", onclick: () => addCard(p.nombre, p.mensaje || "") }, "📦 " + p.nombre));
+    for (const t of S.plantillas) box.append(h("button", { class: "chip", onclick: () => addCard(t.titulo, personalizar(t.texto)) }, t.titulo));
+    if (!S.productos.length && !S.plantillas.length) box.append(h("span", { class: "hint" }, "Agrega productos y mensajes guardados para tenerlos aquí a un toque."));
+  }
+  function personalizar(t) {
+    const c = cliente(); const nombre = (c && c.pedido && c.pedido.nombre) || (c && c.nombre) || "";
+    const primer = nombre.split(" ")[0];
+    return primer ? String(t || "").replace(/\bMar[ií]a\b/g, primer) : String(t || "");
+  }
+
+  function addCard(titulo, texto) {
+    if (!S.sel) return;
+    (S.sugs[S.sel] ||= []).unshift({ titulo, texto, enviada: false });
+    renderSugs();
+  }
+
+  function renderSugs() {
+    const box = $("sugerencias"); box.replaceChildren();
+    const c = cliente(); if (!c) return;
+    const nota = S.notas[c.id]; $("ai-nota").hidden = !nota; $("ai-nota").textContent = nota ? "💡 " + nota : "";
+    const list = S.sugs[c.id] || [];
+    $("btn-otra").hidden = !list.length || !sample;
+    list.forEach((s, i) => {
+      if (s.loading) { box.append(h("div", { class: "sug" }, h("span", { class: "thinking" }, "Pensando respuestas…"))); return; }
+      const ta = h("textarea", { "aria-label": "Respuesta sugerida " + (i + 1) }); ta.value = s.texto;
+      const wa = h("a", { class: "btn sm primary", target: "_blank", rel: "noopener", href: waLink(c.telefono, s.texto) }, "Abrir en WhatsApp");
+      ta.addEventListener("input", () => { s.texto = ta.value; wa.href = waLink(cliente()?.telefono, ta.value); });
+      const marcar = () => { if (!s.enviada) { s.enviada = true; logMsg("tienda", s.texto); } };
+      wa.addEventListener("click", marcar);
+      box.append(h("div", { class: "sug" + (s.enviada ? " sent" : "") },
+        h("h3", {}, s.titulo || "Respuesta", s.enviada ? h("span", { class: "sent-tag" }, "Enviada ✓") : null),
+        ta,
+        h("div", { class: "acts" }, wa,
+          h("button", { class: "btn sm", onclick: async () => { if (await copy(s.texto, ta)) marcar(); } }, "Copiar"),
+          !s.enviada ? h("button", { class: "btn sm ghost", onclick: marcar }, "Marcar enviada") : null,
+          h("button", { class: "btn sm ghost", onclick: () => { list.splice(i, 1); renderSugs(); } }, "Quitar"))
+      ));
+    });
+  }
+
+  // ---------- writes ----------
+  async function saveCliente(id, patch) {
+    if (!db) return toast("Sin conexión con el almacenamiento");
+    try { await db.doc("clientes/" + id).update({ ...patch, updatedAt: Date.now() }); }
+    catch (e) { toast(e.code === "quota_exceeded" ? "El almacenamiento está lleno. Borra clientes viejos." : "No se pudo guardar"); }
+  }
+  async function logMsg(de, texto) {
+    const c = cliente(); texto = String(texto || "").trim(); if (!c || !texto) return;
+    const hist = [...(c.historial || []), { de, texto, ts: Date.now() }].slice(-150);
+    const patch = { historial: hist };
+    if (de === "tienda" && (c.estado || "nuevo") === "nuevo") patch.estado = "interesado";
+    await saveCliente(c.id, patch);
+    if (de === "tienda") toast("Guardado en el historial");
+  }
+
+  $("btn-nuevo").addEventListener("click", () => { $("form-nuevo").hidden = false; $("nuevo-nombre").focus(); });
+  $("nuevo-cancelar").addEventListener("click", () => { $("form-nuevo").hidden = true; });
+  $("form-nuevo").addEventListener("submit", async (ev) => {
+    ev.preventDefault(); if (!db) return toast("Sin conexión con el almacenamiento");
+    const ref = db.collection("clientes").doc();
+    const data = { nombre: $("nuevo-nombre").value.trim() || "Cliente nuevo", telefono: $("nuevo-tel").value.trim(), estado: "nuevo", historial: [], pedido: {}, createdAt: Date.now(), updatedAt: Date.now() };
+    try { await ref.set(data); } catch (e) { return toast(e.code === "quota_exceeded" ? "El almacenamiento está lleno" : "No se pudo crear el cliente"); }
+    $("form-nuevo").reset(); $("form-nuevo").hidden = true; select(ref.id); $("msg-in").focus();
+  });
+  $("buscar").addEventListener("input", renderLista);
+  $("btn-back").addEventListener("click", () => select(null));
+  $("c-estado").append(...ESTADOS.map(([k, l]) => h("option", { value: k }, l)));
+  $("c-nombre").addEventListener("change", (e) => S.sel && saveCliente(S.sel, { nombre: e.target.value.trim() }));
+  $("c-tel").addEventListener("change", (e) => S.sel && saveCliente(S.sel, { telefono: e.target.value.trim() }));
+  $("c-estado").addEventListener("change", (e) => S.sel && saveCliente(S.sel, { estado: e.target.value }));
+  for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) {
+    $("p-" + k).addEventListener("change", (e) => { const c = cliente(); if (c) saveCliente(c.id, { pedido: { ...(c.pedido || {}), [k]: e.target.value.trim() } }); });
+  }
+  $("btn-copiar-pedido").addEventListener("click", () => {
+    const c = cliente(); if (!c) return; const p = c.pedido || {};
+    const prod = S.productos.find((x) => x.nombre && p.producto && x.nombre.toLowerCase() === p.producto.toLowerCase());
+    const txt = [`📦 Pedido: ${p.producto || "-"}${prod ? " — " + money(prod.precio) : ""}`, `👤 ${p.nombre || c.nombre || "-"}`, `📞 ${p.telefono || c.telefono || "-"}`,
+      `📍 ${[p.provincia, p.sector, p.calle].filter(Boolean).join(", ") || "-"}`, "💵 Pago contra entrega"].join("\n");
+    copy(txt);
+  });
+  const btnBorrar = $("btn-borrar");
+  const resetBorrar = () => $("borrar-wrap").replaceChildren(btnBorrar);
+  btnBorrar.addEventListener("click", () => {
+    const id = S.sel;
+    $("borrar-wrap").replaceChildren(h("span", { class: "confirm" }, "¿Eliminar este cliente y su historial?",
+      h("button", { class: "btn sm", onclick: async () => { try { await db.doc("clientes/" + id).delete(); select(null); toast("Cliente eliminado"); } catch { toast("No se pudo eliminar"); } resetBorrar(); } }, "Sí, eliminar"),
+      h("button", { class: "btn sm ghost", onclick: resetBorrar }, "No")));
+  });
+
+  $("btn-guardar-msg").addEventListener("click", async () => { const t = $("msg-in").value; if (!t.trim()) return; await logMsg("cliente", t); $("msg-in").value = ""; });
+
+  // ---------- AI suggestions ----------
+  function reglas() {
+    const cfg = S.config || {};
+    const prods = S.productos.filter((p) => p.activo !== false).map((p) => `### ${p.nombre} — ${money(p.precio)}\n${p.mensaje || ""}${p.notas ? "\n(Nota interna: " + p.notas + ")" : ""}`).join("\n\n");
+    const plant = S.plantillas.map((t) => `### ${t.titulo}\n${t.texto}`).join("\n\n");
+    return `Eres el asistente de ventas por WhatsApp de ${cfg.nombre || "Trendy's Store"}, una tienda en línea de República Dominicana.
+Datos fijos: ${cfg.politicas || "Envío gratis a todo el país. Pago contra entrega (paga al recibir). La transportadora Gimtracon entrega en 2 a 4 días laborables; escribe al cliente para pedirle la ubicación y se mantiene en comunicación hasta entregar. No hay tienda física."}
+Catálogo completo: ${cfg.catalogo || "https://wa.me/c/18297031998"}
+Tono: cercano, con emojis y con respeto, como habla una vendedora dominicana amable. Mensajes cortos, fáciles de leer en el celular. Puedes usar *negritas* de WhatsApp con moderación.
+Reglas:
+- Usa SOLO los productos y precios de abajo. Nunca inventes productos, precios, descuentos, tiempos ni promesas.
+- Si existe un mensaje guardado que encaja, úsalo como base respetando su redacción.
+- El objetivo es cerrar la venta: pedir Nombre y apellido, Provincia, sector, calle y número de teléfono.
+- Para suplementos no hagas promesas médicas ni de curación. Para productos íntimos sé discreto y respetuoso.
+- Si el cliente pregunta algo que no está en la información, responde con lo que sí sabes y sugiere al vendedor confirmar ese punto.
+
+PRODUCTOS
+${prods || "(sin productos cargados)"}
+
+MENSAJES GUARDADOS DE LA TIENDA
+${plant || "(ninguno)"}`;
+  }
+
+  async function sugerir(otra) {
+    const c = cliente(); if (!c) return;
+    if (!sample) return toast("La IA no está disponible en esta vista");
+    const nuevo = $("msg-in").value.trim();
+    if (!otra && !nuevo && !(c.historial || []).length) return toast("Pega primero el mensaje del cliente");
+    if (nuevo) { await logMsg("cliente", nuevo); $("msg-in").value = ""; }
+    const hist = (cliente()?.historial || c.historial || []).slice(-30).map((m) => (m.de === "tienda" ? "TIENDA: " : "CLIENTE: ") + m.texto).join("\n");
+    const prompt = `${reglas()}
+
+CLIENTE: ${c.nombre || "sin nombre"} · Estado: ${estadoInfo(c.estado)[1]}
+Datos de pedido ya conocidos: ${JSON.stringify(c.pedido || {})}
+
+CONVERSACIÓN (la más reciente al final):
+${hist || "(vacía)"}
+
+Tarea: escribe ${otra ? "3 respuestas NUEVAS y distintas a las anteriores" : "2 o 3 opciones"} de respuesta al último mensaje del cliente, listas para enviar por WhatsApp. Además extrae los datos de pedido que el cliente haya dado en toda la conversación.
+Responde SOLO con JSON con esta forma:
+{"respuestas":[{"titulo":"nombre corto de la opción","texto":"mensaje completo"}],"pedido":{"producto":"","nombre":"","telefono":"","provincia":"","sector":"","calle":""},"estado":"nuevo|interesado|datos|confirmado|entregado|perdido","nota":"un consejo de una línea para el vendedor, o vacío"}`;
+    const list = (S.sugs[c.id] ||= []);
+    list.unshift({ loading: true }); renderSugs();
+    const btn = $("btn-sugerir"); btn.disabled = true; $("btn-otra").disabled = true;
+    try {
+      const r = await sample.json(prompt, { cache: false });
+      list.splice(list.findIndex((s) => s.loading), 1);
+      const nuevas = (Array.isArray(r && r.respuestas) ? r.respuestas : []).filter((x) => x && x.texto).map((x) => ({ titulo: String(x.titulo || "Respuesta"), texto: String(x.texto), enviada: false }));
+      S.sugs[c.id] = [...nuevas, ...list.filter((s) => s.enviada)].slice(0, 9);
+      S.notas[c.id] = r && r.nota ? String(r.nota) : "";
+      const patch = {};
+      if (r && r.pedido && typeof r.pedido === "object") {
+        const merged = { ...(c.pedido || {}) }; let changed = false;
+        for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) { const v = r.pedido[k]; if (typeof v === "string" && v.trim() && v.trim() !== merged[k]) { merged[k] = v.trim(); changed = true; } }
+        if (changed) patch.pedido = merged;
+        if (changed && (!c.nombre || c.nombre === "Cliente nuevo") && merged.nombre) patch.nombre = merged.nombre;
+        if (changed && !c.telefono && merged.telefono) patch.telefono = merged.telefono;
+      }
+      if (r && ESTADOS.some((e) => e[0] === r.estado) && r.estado !== c.estado) patch.estado = r.estado;
+      if (Object.keys(patch).length) await saveCliente(c.id, patch);
+      if (!nuevas.length) toast("No llegaron sugerencias. Intenta de nuevo.");
+    } catch (e) {
+      const i = list.findIndex((s) => s.loading); if (i >= 0) list.splice(i, 1);
+      if (e && e.code !== "cancelled") toast(errMsg(e));
+    } finally { btn.disabled = false; $("btn-otra").disabled = false; renderSugs(); }
+  }
+  $("btn-sugerir").addEventListener("click", () => sugerir(false));
+  $("btn-otra").addEventListener("click", () => sugerir(true));
+  $("msg-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sugerir(false); } });
+
+  // ---------- catalog: productos & plantillas ----------
+  const editing = { productos: null, plantillas: null };
+  function openEditor(kind, item) {
+    editing[kind] = item ? item.id : null;
+    const f = $("ed-" + kind); f.hidden = false;
+    if (kind === "productos") { $("ep-nombre").value = item?.nombre || ""; $("ep-precio").value = item?.precio ?? ""; $("ep-mensaje").value = item?.mensaje || ""; $("ep-notas").value = item?.notas || ""; $("ep-activo").checked = item ? item.activo !== false : true; $("ep-nombre").focus(); }
+    else { $("et-titulo").value = item?.titulo || ""; $("et-texto").value = item?.texto || ""; $("et-titulo").focus(); }
+    f.scrollIntoView({ block: "nearest" });
+  }
+  document.querySelectorAll("[data-new]").forEach((b) => b.addEventListener("click", () => openEditor(b.dataset.new, null)));
+  document.querySelectorAll("[data-cancel]").forEach((b) => b.addEventListener("click", () => { $("ed-" + b.dataset.cancel).hidden = true; }));
+  async function saveItem(kind, id, data) {
+    if (!db) { toast("Sin conexión con el almacenamiento"); return null; }
+    const ref = id ? db.doc(kind + "/" + id) : db.collection(kind).doc();
+    try { await ref.set({ ...data, updatedAt: Date.now() }); return ref.id; } catch (e) { toast(e.code === "quota_exceeded" ? "El almacenamiento está lleno" : "No se pudo guardar"); return null; }
+  }
+  $("ed-productos").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const ok = await saveItem("productos", editing.productos, { nombre: $("ep-nombre").value.trim(), precio: Number($("ep-precio").value) || 0, mensaje: $("ep-mensaje").value, notas: $("ep-notas").value.trim(), activo: $("ep-activo").checked });
+    if (ok) { $("ed-productos").hidden = true; toast("Producto guardado"); }
+  });
+  $("ed-plantillas").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const ok = await saveItem("plantillas", editing.plantillas, { titulo: $("et-titulo").value.trim(), texto: $("et-texto").value });
+    if (ok) { $("ed-plantillas").hidden = true; toast("Mensaje guardado"); }
+  });
+  function delBtn(kind, id) {
+    const wrap = h("span", {});
+    const reset = () => wrap.replaceChildren(h("button", { class: "btn sm ghost", onclick: ask }, "Eliminar"));
+    function ask() { wrap.replaceChildren(h("span", { class: "confirm" }, "¿Seguro?", h("button", { class: "btn sm", onclick: async () => { try { await db.doc(kind + "/" + id).delete(); toast("Eliminado"); } catch { toast("No se pudo eliminar"); reset(); } } }, "Sí"), h("button", { class: "btn sm ghost", onclick: reset }, "No"))); }
+    reset(); return wrap;
+  }
+  function renderProductos() {
+    const g = $("grid-productos"); g.replaceChildren();
+    if (!S.loaded.productos) return g.append(h("div", { class: "list-empty" }, "Cargando productos…"));
+    if (!S.productos.length) return g.append(h("div", { class: "panel empty" }, h("h2", {}, "Aún no hay productos"), h("p", {}, "Toca «+ Agregar producto» o pídeselo al Asistente IA.")));
+    for (const p of S.productos) g.append(h("article", { class: "card" + (p.activo === false ? " off" : "") },
+      h("div", { class: "card-top" }, h("h3", {}, p.nombre || "Sin nombre"), h("span", { class: "price" }, money(p.precio))),
+      p.activo === false ? h("span", { class: "pill e-perdido" }, "No disponible") : null,
+      h("pre", {}, p.mensaje || "Sin mensaje"),
+      h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => openEditor("productos", p) }, "Editar"), h("button", { class: "btn sm", onclick: (e) => copy(p.mensaje || "") }, "Copiar mensaje"), delBtn("productos", p.id))));
+  }
+  function renderPlantillas() {
+    const g = $("grid-plantillas"); g.replaceChildren();
+    if (!S.loaded.plantillas) return g.append(h("div", { class: "list-empty" }, "Cargando mensajes…"));
+    if (!S.plantillas.length) return g.append(h("div", { class: "panel empty" }, h("h2", {}, "Aún no hay mensajes guardados"), h("p", {}, "Guarda aquí tus respuestas de siempre: bienvenida, tiempo de entrega, ubicación…")));
+    for (const t of S.plantillas) g.append(h("article", { class: "card" },
+      h("h3", {}, t.titulo || "Sin título"), h("pre", {}, t.texto || ""),
+      h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => openEditor("plantillas", t) }, "Editar"), h("button", { class: "btn sm", onclick: () => copy(t.texto || "") }, "Copiar"), delBtn("plantillas", t.id))));
+  }
+
+  // ---------- assistant chat ----------
+  const IDEAS = ["¿Qué cliente debería seguir hoy?", "Escribe un mensaje de seguimiento para quien no respondió", "Agrega un producto nuevo", "Mejora el mensaje del Dron E69"];
+  $("asist-ideas").append(...IDEAS.map((t) => h("button", { class: "chip", onclick: () => { $("asist-in").value = t; $("asist-in").focus(); } }, t)));
+  function renderAsist() {
+    const log = $("asist-log"); log.replaceChildren();
+    if (!S.asist.length) log.append(h("div", { class: "hist-empty" }, sample ? "Hola 👋 Puedo ayudarte con mensajes, ideas de venta y con tu catálogo. Si me pides agregar o cambiar un producto, lo guardo directamente." : "La IA no está disponible en esta vista."));
+    for (const m of S.asist) {
+      const b = h("div", { class: "bubble " + (m.role === "user" ? "tienda" : "cliente") }, m.content || (m.pending ? "Pensando…" : ""));
+      if (m.role === "assistant" && m.content && !m.pending) b.append(h("div", { class: "acts", style: "margin-top:6px" }, h("button", { class: "btn sm ghost", onclick: () => copy(m.content) }, "Copiar")));
+      log.append(b);
+    }
+    log.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }
+  const asistTools = () => [
+    { name: "guardar_producto", description: "Crea o actualiza un producto del catálogo. Para actualizar, pasa el id existente.",
+      inputSchema: { type: "object", properties: { id: { type: "string", description: "id del producto existente (vacío para crear)" }, nombre: { type: "string" }, precio: { type: "number", description: "precio en pesos dominicanos" }, mensaje: { type: "string", description: "mensaje de información para WhatsApp" }, notas: { type: "string" }, activo: { type: "boolean" } }, required: ["nombre"] },
+      async execute(i) { const prev = i.id ? S.productos.find((p) => p.id === i.id) : null; const id = await saveItem("productos", prev ? prev.id : null, { nombre: String(i.nombre), precio: Number(i.precio ?? prev?.precio ?? 0), mensaje: String(i.mensaje ?? prev?.mensaje ?? ""), notas: String(i.notas ?? prev?.notas ?? ""), activo: i.activo ?? prev?.activo ?? true }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
+    { name: "guardar_mensaje", description: "Crea o actualiza un mensaje guardado (plantilla). Para actualizar, pasa el id.",
+      inputSchema: { type: "object", properties: { id: { type: "string" }, titulo: { type: "string" }, texto: { type: "string" } }, required: ["titulo", "texto"] },
+      async execute(i) { const prev = i.id ? S.plantillas.find((p) => p.id === i.id) : null; const id = await saveItem("plantillas", prev ? prev.id : null, { titulo: String(i.titulo), texto: String(i.texto) }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
+    { name: "ver_clientes", description: "Lista los clientes con estado, datos de pedido y su último mensaje.",
+      async execute() { return S.clientes.slice(0, 60).map((c) => ({ nombre: c.nombre, estado: estadoInfo(c.estado)[1], pedido: c.pedido, ultimo: (c.historial || []).at(-1)?.texto?.slice(0, 160), ultimo_de: (c.historial || []).at(-1)?.de, actualizado: hora(c.updatedAt) })); } },
+  ];
+  $("asist-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault(); const t = $("asist-in").value.trim(); if (!t) return;
+    if (!sample) return toast("La IA no está disponible en esta vista");
+    $("asist-in").value = ""; S.asist.push({ role: "user", content: t });
+    const out = { role: "assistant", content: "", pending: true }; S.asist.push(out); renderAsist();
+    $("asist-send").disabled = true;
+    const ids = "\n\nIDs internos — productos: " + S.productos.map((p) => `${p.nombre}=${p.id}`).join(", ") + " · mensajes: " + S.plantillas.map((p) => `${p.titulo}=${p.id}`).join(", ");
+    const turns = [{ role: "user", content: reglas() + ids + "\n\nAhora hablas directamente con el dueño de la tienda (no con un cliente). Ayúdalo con ventas, redacción y su catálogo. Responde en español, breve y práctico." + (toolsOk ? " Puedes guardar productos y mensajes con tus herramientas; confirma qué guardaste." : "") },
+      ...S.asist.filter((m) => !m.pending && m.content).slice(-16).map((m) => ({ role: m.role, content: m.content }))];
+    try {
+      const opts = { cache: false, onText: ({ text }) => { out.content = text; renderAsist(); } };
+      if (toolsOk) opts.tools = asistTools();
+      const r = await sample(turns, opts); out.content = r.text;
+    } catch (e) { out.content = e && e.text ? e.text : ""; if (e && e.code !== "cancelled") toast(errMsg(e)); if (!out.content) S.asist.pop(); }
+    finally { out.pending = false; $("asist-send").disabled = false; renderAsist(); }
+  });
+  $("asist-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("asist-form").requestSubmit(); } });
+  $("asist-limpiar").addEventListener("click", () => { S.asist = []; renderAsist(); });
+
+  // ---------- boot ----------
+  function renderAll() { renderLista(); renderConv(); renderChips(); renderProductos(); renderPlantillas(); }
+  renderAll(); renderAsist();
+
+  (async () => {
+    const use = window.claude && window.claude.use;
+    if (!use) { status("Abre esta página dentro de Claude para guardar clientes y usar la IA."); S.loaded = { clientes: true, productos: true, plantillas: true }; renderAll(); return; }
+    const [dbNs, sampleNs] = await Promise.all([use("db").catch(() => null), use("sample").catch(() => null)]);
+    db = dbNs; sample = sampleNs;
+    if (sample) { try { const lim = await sample.limits(); toolsOk = !!lim.tools; } catch { toolsOk = false; } }
+    else { $("btn-sugerir").disabled = true; $("btn-sugerir").title = "La IA no está disponible en esta vista"; }
+    renderAsist();
+    if (!db) { status("No se pudo conectar el almacenamiento. Inicia sesión en Claude para ver tus clientes y productos."); S.loaded = { clientes: true, productos: true, plantillas: true }; renderAll(); return; }
+    const timer = setTimeout(() => status("Los datos están tardando en cargar. Revisa tu conexión."), 10000);
+    const done = (snap) => { if (!snap.metadata.fromCache) { clearTimeout(timer); status(""); } };
+    const fail = () => { clearTimeout(timer); status("Se perdió la conexión con tus datos. Recarga la página."); };
+    const sub = (name, order, after) => db.collection(name).orderBy(order[0], order[1]).onSnapshot((snap) => {
+      S[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() })); S.loaded[name] = true; done(snap); after();
+    }, fail);
+    sub("clientes", ["updatedAt", "desc"], () => { renderLista(); renderConv(); });
+    sub("productos", ["orden", "asc"], () => { renderProductos(); renderChips(); });
+    sub("plantillas", ["orden", "asc"], () => { renderPlantillas(); renderChips(); });
+    db.doc("config/tienda").onSnapshot((d) => {
+      S.config = (d.exists && d.data()) || {};
+      if (S.config.nombre) { const parts = String(S.config.nombre).split(" "); const last = parts.pop(); $("store-name").replaceChildren(parts.join(" ") + " ", h("span", {}, last)); }
+    }, () => {});
+  })();
+})();
+</script>
