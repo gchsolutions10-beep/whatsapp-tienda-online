@@ -50,8 +50,9 @@ button { cursor: pointer; }
 main { max-width: 1280px; margin: 0 auto; padding-block: 16px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .status { font-size: 0.85rem; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
 
-.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-weight: 500; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); }
-.btn:hover { border-color: var(--accent); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 14px; font-weight: 500; font-size: 0.9rem; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); white-space: nowrap; }
+@media (hover: hover) { .btn:hover { border-color: var(--accent); } .btn.primary:hover { filter: brightness(1.08); } .btn.ghost:hover { background: var(--surface-2); color: var(--ink); } }
+.btn:active:not(:disabled), .chip:active, .tabs button:active, .list-tabs button:active, .mini:active { transform: scale(0.97); }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
 .btn:disabled { opacity: 0.55; cursor: default; }
@@ -68,10 +69,16 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 #form-nuevo { padding: 12px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 #form-nuevo .row { display: flex; gap: 8px; justify-content: flex-end; }
 #lista-clientes { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
-#lista-clientes li button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+#lista-clientes li button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 11px 12px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; }
+@media (hover: hover) { #lista-clientes li button:hover { background: var(--surface-2); } }
 #lista-clientes li button[aria-current="true"] { background: var(--accent-soft); }
+#lista-clientes li button[aria-current="true"] .cname { color: var(--accent); }
+.av { --h: 270; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.02em; color: hsl(var(--h) 55% 32%); background: hsl(var(--h) 70% 90%); align-self: start; grid-row: span 4; }
+.av.lg { width: 48px; height: 48px; font-size: 1.1rem; grid-row: auto; align-self: center; flex: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .av { color: hsl(var(--h) 80% 85%); background: hsl(var(--h) 35% 26%); } }
+:root[data-theme="dark"] .av { color: hsl(var(--h) 80% 85%); background: hsl(var(--h) 35% 26%); }
 .cname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cprod { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--pink); min-width: 0; }
+.cprod { grid-column: 2 / -1; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--pink); min-width: 0; }
 .cprod img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; flex: none; border: 1px solid var(--line); }
 .cprod span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cprod.none { color: var(--muted); font-weight: 400; font-style: italic; }
@@ -79,7 +86,27 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 .prod-pick { display: flex; gap: 8px; align-items: center; }
 .prod-pick img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); flex: none; }
 .prod-pick select { flex: 1; min-width: 0; }
-.csnip { grid-column: 1 / -1; color: var(--muted); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cseg { grid-column: 2 / -1; font-size: 0.78rem; font-weight: 600; color: var(--info); }
+.cseg.due { color: var(--warn); }
+.cseg.late { color: var(--bad); }
+.list-tabs { display: flex; gap: 6px; padding: 10px 12px 8px; }
+.list-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 6px 10px; font-size: 0.82rem; font-weight: 500; color: var(--muted); transition: background-color .15s ease-out, color .15s ease-out, transform .1s ease-out; }
+.list-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.list-tabs .count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 0.72rem; }
+.seg { display: grid; gap: 10px; }
+.seg.due { border-color: var(--warn); background: var(--warn-soft); }
+.seg.late { border-color: var(--bad); background: var(--bad-soft); }
+.seg-ic { width: 28px; height: 28px; border-radius: 8px; display: inline-grid; place-items: center; background: var(--info-soft); font-size: 0.95rem; }
+.seg.due .seg-ic { background: var(--surface); } .seg.late .seg-ic { background: var(--surface); }
+.seg h3 { font-size: 1rem; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.seg h3 small { font-family: var(--font-body); font-weight: 500; color: var(--muted); font-size: 0.85rem; }
+.seg .nota { font-size: 0.9rem; font-style: italic; }
+.seg .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.seg .grid2 { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 8px; }
+@media (max-width: 860px) { .seg .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.seg-banner { margin-top: 14px; }
+.chip.seg-chip { background: var(--info-soft); color: var(--info); border-color: var(--info); font-weight: 600; }
+.csnip { grid-column: 2 / -1; color: var(--muted); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: center; letter-spacing: 0.02em; }
 .e-nuevo { background: var(--info-soft); color: var(--info); }
 .e-interesado { background: var(--pink-soft); color: var(--pink); }
@@ -95,7 +122,14 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 .empty { text-align: center; color: var(--muted); padding: 48px 20px; }
 .empty h2 { color: var(--ink); font-size: 1.25rem; margin-bottom: 6px; }
-.conv-head { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.head-card { display: grid; gap: 14px; }
+.ident { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ident-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.ident h2 { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#c-sub { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+#c-sub .sub-prod { color: var(--pink); font-weight: 600; }
+.btn.wa { padding: 9px 16px; }
+.conv-head { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; padding-top: 14px; border-top: 1px solid var(--line); }
 .back { display: none; }
 .pedido summary { cursor: pointer; font-weight: 600; font-family: var(--font-display); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .pedido summary small { color: var(--muted); font-weight: 400; font-family: var(--font-body); }
@@ -110,6 +144,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 .hist-empty { color: var(--muted); font-size: 0.88rem; text-align: center; padding: 16px; }
 .bubble .meta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; margin-top: 2px; }
 .bubble .meta time { margin: 0; }
+@media (hover: hover) { .bubble .meta .mini { opacity: 0; transition: opacity .15s ease-out; } .bubble:hover .meta .mini, .bubble:focus-within .meta .mini { opacity: 1; } }
 .mini { border: 0; background: transparent; color: var(--muted); font-size: 0.72rem; padding: 2px 6px; border-radius: 6px; }
 .mini:hover { background: var(--surface-2); color: var(--ink); }
 .mini.danger { color: var(--bad); }
@@ -211,7 +246,11 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 .asist-form textarea { flex: 1; min-width: 0; }
 .ideas { display: flex; flex-wrap: wrap; gap: 6px; }
 
-#toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 0.88rem; z-index: 20; max-width: calc(100% - 32px); }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px) scale(0.98); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+#toast:not([hidden]) { animation: toast-in .2s cubic-bezier(.23, 1, .32, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.sug, .seg, .save-form, #import:not([hidden]), .editor:not([hidden]) { animation: rise .2s cubic-bezier(.23, 1, .32, 1) both; }
+#toast { box-shadow: 0 6px 24px rgba(20, 10, 40, .25); position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 0.88rem; z-index: 20; max-width: calc(100% - 32px); }
 
 @media (max-width: 860px) {
   .chats { grid-template-columns: minmax(0, 1fr); }
@@ -220,12 +259,18 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   .chats:not(.has-sel) .conv { display: none; }
   .back { display: inline-flex; }
   .conv-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .conv-head .back { grid-column: 1 / -1; justify-self: start; }
+  .conv-head label:first-child { grid-column: 1 / -1; }
+  .ident { flex-wrap: wrap; }
+  .ident .btn.wa { width: 100%; justify-content: center; }
+  .av.lg { width: 40px; height: 40px; }
   .pedido-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .editor .two { grid-template-columns: minmax(0, 1fr); }
   .bubble { max-width: 92%; }
 }
-@media (prefers-reduced-motion: no-preference) { .tabs button, .btn, .chip { transition: background-color .15s, border-color .15s; } }
+@media (prefers-reduced-motion: no-preference) { .tabs button, .btn, .chip, .mini, input, select, textarea { transition: background-color .15s ease-out, border-color .15s ease-out, transform .1s ease-out, box-shadow .15s ease-out; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.panel { box-shadow: 0 1px 2px rgba(30, 15, 60, .04); }
 </style>
 
 <header class="top">
@@ -256,6 +301,10 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <label class="f">WhatsApp<input id="nuevo-tel" type="tel" placeholder="809 555 1234"></label>
         <div class="row"><button type="button" id="nuevo-cancelar" class="btn ghost sm">Cancelar</button><button class="btn primary sm">Crear cliente</button></div>
       </form>
+      <div class="list-tabs" role="group" aria-label="Vista de clientes">
+        <button id="f-todos" aria-pressed="true">Todos</button>
+        <button id="f-seg" aria-pressed="false">📅 Seguimientos<span id="seg-count" class="count" hidden></span></button>
+      </div>
       <select id="filtro-prod" aria-label="Filtrar clientes por producto"><option value="">Todos los productos</option></select>
       <ul id="lista-clientes"><li class="list-empty">Cargando clientes…</li></ul>
     </aside>
@@ -264,17 +313,25 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
       <div id="conv-vacio" class="panel empty">
         <h2>Elige un cliente o crea uno nuevo</h2>
         <p>Pega lo que te escribió por WhatsApp y te propongo respuestas listas para enviar.</p>
+        <div id="seg-banner" class="seg-banner" hidden></div>
       </div>
       <div id="conv-main" class="conv" hidden>
-        <div class="panel conv-head">
-          <button id="btn-back" class="btn sm back">← Clientes</button>
-          <label class="f">Nombre<input id="c-nombre" type="text"></label>
-          <label class="f">WhatsApp<input id="c-tel" type="tel" placeholder="809 555 1234"></label>
-          <label class="f">Estado<select id="c-estado"></select></label>
-          <a id="c-wa" class="btn" target="_blank" rel="noopener">Abrir chat</a>
+        <div class="panel head-card">
+          <div class="ident">
+            <button id="btn-back" class="btn sm ghost back" aria-label="Volver a clientes">←</button>
+            <span id="c-av" class="av lg" aria-hidden="true"></span>
+            <div class="ident-txt"><h2 id="c-title"></h2><span id="c-sub"></span></div>
+            <a id="c-wa" class="btn primary wa" target="_blank" rel="noopener">💬 Abrir chat</a>
+          </div>
+          <div class="conv-head">
+            <label class="f">Nombre<input id="c-nombre" type="text"></label>
+            <label class="f">WhatsApp<input id="c-tel" type="tel" placeholder="809 555 1234"></label>
+            <label class="f">Estado<select id="c-estado"></select></label>
+          </div>
         </div>
 
         <div id="c-zona" class="zona-alerta" role="alert" hidden></div>
+        <div id="seg-box" class="panel seg"></div>
         <div id="c-venta" class="venta-nota" hidden></div>
         <details class="panel pedido" id="pedido-box">
           <summary>Datos del pedido <small id="pedido-resumen">Sin datos todavía</small></summary>
@@ -299,7 +356,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <div class="panel compose">
           <label class="f" for="msg-in">Mensaje del cliente</label>
           <textarea id="msg-in" rows="3" placeholder="Pega aquí lo que te escribió el cliente…"></textarea>
-          <div class="hint">¿Te mandó una nota de voz? Escribe un resumen, por ejemplo: «pregunta si llega a Santiago y cuánto tarda». Si pegas un chat completo copiado de WhatsApp, lo detecto y lo ordeno solo.</div>
+          <div class="hint">¿Nota de voz? Escribe un resumen. ¿Chat completo? Pégalo y lo ordeno solo.</div>
           <div class="row">
             <button id="btn-sugerir" class="btn primary">✨ Sugerir respuestas</button>
             <button id="btn-guardar-msg" class="btn">Solo guardar en el historial</button>
@@ -472,6 +529,9 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     invalid_json: "La respuesta llegó incompleta. Toca de nuevo para reintentar.",
   }[e && e.code] || "No se pudo completar. Intenta de nuevo.");
   const cliente = () => S.clientes.find((c) => c.id === S.sel);
+  const iniciales = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase() || "?";
+  const hueDe = (n) => { let x = 0; for (const ch of String(n || "")) x = (x * 31 + ch.charCodeAt(0)) % 360; return x; };
+  const telBonito = (t) => { const d = String(t || "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, ""); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : t || ""; };
   const fotoUrl = (p) => (p && p.foto && /^[0-9a-f]{32}$/.test(p.foto) ? "/_blob/" + p.foto : "");
   const prodEnTexto = (t) => { const low = String(t || "").toLowerCase(); return S.productos.find((p) => p.foto && p.nombre && low.includes(p.nombre.toLowerCase().replace(/^dron /, ""))); };
   async function aPng(url) {
@@ -514,14 +574,20 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     const q = $("buscar").value.trim().toLowerCase();
     const fp = $("filtro-prod").value;
     const list = S.clientes.filter((c) => (!q || (c.nombre || "").toLowerCase().includes(q) || (c.pedido?.producto || "").toLowerCase().includes(q) || waNumber(c.telefono).includes(q.replace(/\D/g, "") || "§"))
-      && (!fp || (fp === "__none" ? !c.pedido?.producto : matchProd(c.pedido?.producto)?.id === fp)));
+      && (!fp || (fp === "__none" ? !c.pedido?.producto : matchProd(c.pedido?.producto)?.id === fp))
+      && (!S.soloSeg || segFecha(c)));
+    if (S.soloSeg) list.sort((a, b) => segFecha(a) - segFecha(b));
     if (!S.loaded.clientes) { ul.append(h("li", { class: "list-empty" }, "Cargando clientes…")); return; }
+    renderSegCount();
+    if (!list.length && S.soloSeg) { ul.append(h("li", { class: "list-empty" }, "No tienes seguimientos programados. Abre un cliente y toca «📅 Programar seguimiento».")); return; }
     if (!list.length) { ul.append(h("li", { class: "list-empty" }, q ? "Ningún cliente coincide." : "Aún no tienes clientes guardados. Toca «+ Nuevo» cuando te escriba alguien.")); return; }
     for (const c of list) {
       const [, label, cls] = estadoInfo(c.estado);
       const last = (c.historial || []).at(-1);
       ul.append(h("li", {}, h("button", { "aria-current": String(c.id === S.sel), onclick: () => select(c.id) },
+        h("span", { class: "av", style: "--h:" + hueDe(c.nombre) , "aria-hidden": "true" }, iniciales(c.nombre)),
         h("span", { class: "cname" }, c.nombre || "Sin nombre"), h("span", { class: "pill " + cls }, label),
+        (() => { const f = segFecha(c); if (!f) return null; const st = segEstado(f); return h("span", { class: "cseg " + st }, (st === "late" ? "⚠️ Seguimiento vencido · " : "📅 ") + segRel(f)); })(),
         (() => { const nm = c.pedido?.producto; const pr = matchProd(nm); return nm ? h("span", { class: "cprod" }, pr && fotoUrl(pr) ? h("img", { src: fotoUrl(pr), alt: "", loading: "lazy" }) : "🛍️", h("span", {}, pr ? pr.nombre : nm)) : h("span", { class: "cprod none" }, "Sin producto elegido"); })(),
         h("span", { class: "csnip" }, last ? (last.de === "tienda" ? "Tú: " : "") + last.texto : (c.telefono || "Sin mensajes"))
       )));
@@ -529,7 +595,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   }
 
   function select(id) {
-    if (S.sel !== id) { $("msg-in").value = ""; S.editMsg = null; $("import").hidden = true; }
+    if (S.sel !== id) { $("msg-in").value = ""; S.editMsg = null; S.segEdit = null; $("import").hidden = true; }
     S.sel = id; renderLista(); renderConv();
     $("v-chats").classList.toggle("has-sel", !!id);
   }
@@ -541,6 +607,10 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     const setVal = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v ?? ""; };
     setVal("c-nombre", c.nombre); setVal("c-tel", c.telefono); setVal("c-estado", c.estado || "nuevo");
     $("c-wa").href = waLink(c.telefono);
+    const av = $("c-av"); av.textContent = iniciales(c.nombre); av.style.setProperty("--h", hueDe(c.nombre));
+    $("c-title").textContent = c.nombre || "Sin nombre";
+    const [, elabel, ecls] = estadoInfo(c.estado);
+    $("c-sub").replaceChildren(h("span", { class: "pill " + ecls }, elabel), c.telefono ? h("span", {}, telBonito(c.telefono)) : h("span", { class: "muted" }, "Sin número"), c.pedido?.producto ? h("span", { class: "sub-prod" }, "🛍️ " + (matchProd(c.pedido.producto)?.nombre || c.pedido.producto)) : null);
     const p = c.pedido || {};
     for (const k of ["nombre", "telefono", "provincia", "sector", "calle"]) setVal("p-" + k, p[k]);
     const ps = $("p-producto"), pr = matchProd(p.producto);
@@ -557,6 +627,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     if (v) { const en = entregaDe(v); nv.className = "venta-nota" + (en === "entregada" && v.cobrada ? "" : " pend"); nv.textContent = en === "caida" ? `❌ Venta caída: ${v.producto || "producto"} · no suma ganancia` : en === "camino" ? `🚚 Venta en camino: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganarás ${usd(gan(v))} cuando se entregue` : `💰 Venta entregada: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganas ${usd(gan(v))} · ${v.cobrada ? "Cobrada ✓" : "Pendiente de cobro"}`; }
     const zs = zonasDe(c); const za = $("c-zona"); za.hidden = !zs.length;
     if (zs.length) za.textContent = `⚠️ No entregamos en ${zs.join(", ")}. Avísale al cliente antes de confirmar el pedido.`;
+    if (!["seg-nota", "seg-fecha"].includes(document.activeElement?.id)) renderSeg(c);
     renderHist(c); renderSugs(); renderMatches();
   }
 
@@ -837,13 +908,14 @@ ${plant || "(ninguno)"}`;
 
 CLIENTE: ${c.nombre || "sin nombre"} · Estado: ${estadoInfo(c.estado)[1]}
 Datos de pedido ya conocidos: ${JSON.stringify(c.pedido || {})}
+Seguimiento programado: ${segFecha(c) ? segRel(segFecha(c)) + (c.seguimiento.nota ? " — " + c.seguimiento.nota : "") : "ninguno"}${segFecha(c) && segEstado(segFecha(c)) ? " (TOCA HOY: propone un mensaje de seguimiento amable)" : ""}
 
 CONVERSACIÓN (la más reciente al final):
 ${hist || "(vacía)"}
 
 Tarea: escribe ${otra ? "3 respuestas NUEVAS y distintas a las anteriores" : "2 o 3 opciones"} de respuesta al último mensaje del cliente, listas para enviar por WhatsApp. Además extrae los datos de pedido que el cliente haya dado en toda la conversación.
 Responde SOLO con JSON con esta forma:
-{"respuestas":[{"titulo":"nombre corto de la opción","texto":"mensaje completo","claves":"3 a 6 palabras o frases cortas que escribiría un cliente para que esta respuesta aplique, separadas por coma"}],"pedido":{"producto":"","nombre":"","telefono":"","provincia":"","sector":"","calle":""},"estado":"nuevo|interesado|datos|confirmado|entregado|perdido","nota":"un consejo de una línea para el vendedor, o vacío"}`;
+{"respuestas":[{"titulo":"nombre corto de la opción","texto":"mensaje completo","claves":"3 a 6 palabras o frases cortas que escribiría un cliente para que esta respuesta aplique, separadas por coma"}],"pedido":{"producto":"","nombre":"","telefono":"","provincia":"","sector":"","calle":""},"estado":"nuevo|interesado|datos|confirmado|entregado|perdido","nota":"un consejo de una línea para el vendedor, o vacío","seguimiento_dias":"número de días hasta hacer seguimiento SOLO si el cliente dijo que escribe/compra más adelante (ej. semana que viene = 7, quincena = 15); si no, null"}`;
     const list = (S.sugs[c.id] ||= []);
     list.unshift({ loading: true }); renderSugs();
     const btn = $("btn-sugerir"); btn.disabled = true; $("btn-otra").disabled = true;
@@ -861,6 +933,8 @@ Responde SOLO con JSON con esta forma:
         if (changed && (!c.nombre || c.nombre === "Cliente nuevo") && merged.nombre) patch.nombre = merged.nombre;
         if (changed && !c.telefono && merged.telefono) patch.telefono = merged.telefono;
       }
+      const sd = Number(r && r.seguimiento_dias);
+      if (sd > 0 && sd <= 90 && !segFecha(c)) patch.seguimiento = { fecha: sd === 7 ? proximoLunes() : enDias(Math.round(sd)), nota: "Lo detectó la IA: " + String((r.nota || "")).slice(0, 140), creado: Date.now() };
       if (r && ESTADOS.some((e) => e[0] === r.estado) && r.estado !== c.estado) { patch.estado = r.estado; await syncVenta(cliente() || c, r.estado); }
       if (Object.keys(patch).length) await saveCliente(c.id, patch);
       if (!nuevas.length) toast("No llegaron sugerencias. Intenta de nuevo.");
@@ -892,8 +966,10 @@ Responde SOLO con JSON con esta forma:
     const c = cliente(); const typed = $("msg-in").value;
     const last = typed.trim() ? typed : ((c && c.historial) || []).filter((m) => m.de !== "tienda").slice(-1)[0]?.texto || "";
     const hits = coincidencias(last);
+    const det = c && detectarSeg(last);
+    if (det && Math.abs(segFecha(c) - det[1]) > DIA / 2) hits.unshift({ seg: true, titulo: "📅 Programar seguimiento " + det[0], add: () => programarSeg(cliente(), det[1], last.slice(0, 120)) });
     $("matches").hidden = !hits.length;
-    $("match-chips").replaceChildren(...hits.map((x) => h("button", { class: "chip hit", onclick: x.add }, x.titulo)));
+    $("match-chips").replaceChildren(...hits.map((x) => h("button", { class: "chip " + (x.seg ? "seg-chip" : "hit"), onclick: x.add }, x.titulo)));
   }
   let matchT; $("msg-in").addEventListener("input", () => { clearTimeout(matchT); matchT = setTimeout(renderMatches, 300); });
   $("msg-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sugerir(false); } });
@@ -966,6 +1042,72 @@ Responde SOLO con JSON con esta forma:
       h("h3", {}, t.titulo || "Sin título"), h("pre", {}, t.texto || ""),
       t.claves ? h("span", { class: "claves" }, "⚡ Se sugiere con: " + t.claves) : null,
       h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => openEditor("plantillas", t) }, "Editar"), h("button", { class: "btn sm", onclick: () => copy(t.texto || "") }, "Copiar"), delBtn("plantillas", t.id))));
+  }
+
+  // ---------- seguimientos (CRM) ----------
+  const DIA = 864e5;
+  const inicioDia = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const segFecha = (c) => Number(c && c.seguimiento && c.seguimiento.fecha) || 0;
+  function segEstado(f) { const hoy = inicioDia(Date.now()); return f < hoy ? "late" : f < hoy + DIA ? "due" : ""; }
+  function segRel(f) {
+    const dd = Math.round((inicioDia(f) - inicioDia(Date.now())) / DIA);
+    const dia = new Date(f).toLocaleDateString("es-DO", { weekday: "short", day: "numeric", month: "short" });
+    return dd === 0 ? "Hoy" : dd === 1 ? "Mañana" : dd === -1 ? "Ayer" : dd < 0 ? `hace ${-dd} días (${dia})` : dd < 7 ? `${dia} (en ${dd} días)` : dia;
+  }
+  function enDias(n) { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(9, 0, 0, 0); return d.getTime(); }
+  function proximoLunes() { const d = new Date(); const add = ((8 - d.getDay()) % 7) || 7; d.setDate(d.getDate() + add); d.setHours(9, 0, 0, 0); return d.getTime(); }
+  function quincena() { const d = new Date(); const day = d.getDate(); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); if (day < 15) d.setDate(15); else if (day < last) d.setDate(last); else { d.setMonth(d.getMonth() + 1, 15); } d.setHours(9, 0, 0, 0); return d.getTime(); }
+  const OPC_SEG = [["Mañana", () => enDias(1)], ["En 3 días", () => enDias(3)], ["Próxima semana", proximoLunes], ["Quincena", quincena], ["En 15 días", () => enDias(15)]];
+  function detectarSeg(txt) {
+    const t = norm(txt);
+    if (/(semana que viene|proxima semana|la otra semana|la semana entrante|el lunes|next week)/.test(t)) return ["la próxima semana", proximoLunes()];
+    if (/(quincena|cuando cobre|cuando me paguen|cuando me depositen|fin de mes|a fin de mes)/.test(t)) return ["en la quincena", quincena()];
+    if (/(manana te (escribo|aviso|confirmo)|te escribo manana|te aviso manana|manana)/.test(t)) return ["mañana", enDias(1)];
+    if (/(despues te (escribo|aviso)|luego te (escribo|aviso)|lo voy a pensar|lo pienso|dejame pensarlo|te aviso|te confirmo|mas adelante|ahora no puedo)/.test(t)) return ["en 3 días", enDias(3)];
+    return null;
+  }
+  async function programarSeg(c, fecha, nota) {
+    if (!c) return;
+    await saveCliente(c.id, { seguimiento: { fecha, nota: String(nota || "").slice(0, 200), creado: Date.now() } }, "📅 Seguimiento: " + segRel(fecha));
+    S.segEdit = null;
+  }
+  function renderSegCount() {
+    const n = S.clientes.filter((c) => { const f = segFecha(c); return f && f < inicioDia(Date.now()) + DIA; }).length;
+    $("seg-count").hidden = !n; $("seg-count").textContent = String(n);
+    const b = $("seg-banner"); b.hidden = !n;
+    if (n) b.replaceChildren(h("button", { class: "btn primary", onclick: () => setSoloSeg(true) }, `📅 Tienes ${n} ${n === 1 ? "seguimiento" : "seguimientos"} para hoy · Ver`));
+  }
+  function setSoloSeg(v) { S.soloSeg = v; $("f-todos").setAttribute("aria-pressed", String(!v)); $("f-seg").setAttribute("aria-pressed", String(v)); renderLista(); }
+  $("f-todos").addEventListener("click", () => setSoloSeg(false));
+  $("f-seg").addEventListener("click", () => setSoloSeg(true));
+  function renderSeg(c) {
+    const box = $("seg-box"); const f = segFecha(c); const editing = S.segEdit === c.id || !f;
+    const st = f ? segEstado(f) : "";
+    box.className = "panel seg " + st;
+    if (!editing) {
+      const sg = c.seguimiento;
+      const plant = S.plantillas.find((t) => t.id === "seguimiento") || S.plantillas.find((t) => /seguimiento/i.test(t.titulo || ""));
+      box.replaceChildren(
+        h("h3", {}, h("span", { class: "seg-ic", "aria-hidden": "true" }, st === "late" ? "⚠️" : "📅"), st === "late" ? "Seguimiento vencido" : "Seguimiento", h("small", {}, segRel(f))),
+        sg.nota ? h("div", { class: "nota" }, "«" + sg.nota + "»") : null,
+        h("div", { class: "row" },
+          h("button", { class: "btn sm primary", onclick: () => { addCard("Seguimiento", personalizar(plant ? plant.texto : "¡Hola! 😊 ¿Pudiste ver la información? La oferta sigue disponible 🔥"), null, true); toast("Mensaje de seguimiento listo abajo 👇"); } }, "Escribirle ahora"),
+          h("button", { class: "btn sm", onclick: () => { saveCliente(c.id, { seguimiento: null }, "Seguimiento hecho ✓"); } }, "Hecho ✓"),
+          h("button", { class: "btn sm ghost", onclick: () => { S.segEdit = c.id; renderSeg(c); } }, "Cambiar fecha"),
+          h("button", { class: "btn sm ghost", onclick: () => saveCliente(c.id, { seguimiento: null }, "Seguimiento quitado") }, "Quitar")));
+      return;
+    }
+    const nota = h("input", { type: "text", id: "seg-nota", placeholder: "Ej.: dijo que escribe la semana que viene", value: (c.seguimiento && c.seguimiento.nota) || "" });
+    const fecha = h("input", { type: "date", id: "seg-fecha", "aria-label": "Fecha de seguimiento" });
+    if (f) { const d = new Date(f); fecha.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+    const det = detectarSeg(((c.historial || []).filter((m) => m.de !== "tienda").slice(-1)[0] || {}).texto || "");
+    box.replaceChildren(
+      h("h3", {}, h("span", { class: "seg-ic", "aria-hidden": "true" }, "📅"), "Programar seguimiento", det ? h("small", {}, `El cliente dijo algo como «${det[0]}»`) : null),
+      h("div", { class: "row" }, ...OPC_SEG.map(([l, fn]) => h("button", { class: "chip" + (det && det[1] === fn() ? " hit" : ""), onclick: () => programarSeg(c, fn(), nota.value) }, l))),
+      h("div", { class: "grid2" }, h("label", { class: "f" }, "Otra fecha", fecha), h("label", { class: "f" }, "Nota (opcional)", nota)),
+      h("div", { class: "row" },
+        h("button", { class: "btn sm primary", onclick: () => { const [y, m, d] = (fecha.value || "").split("-").map(Number); if (!y) return toast("Elige una fecha o toca una opción"); programarSeg(c, new Date(y, m - 1, d, 9).getTime(), nota.value); } }, "Guardar fecha"),
+        f ? h("button", { class: "btn sm ghost", onclick: () => { S.segEdit = null; renderSeg(c); } }, "Cancelar") : null));
   }
 
   // ---------- zonas sin entrega ----------
@@ -1144,7 +1286,7 @@ Responde SOLO con JSON con esta forma:
     { name: "ver_ganancias", description: "Resumen de ventas y ganancias del dueño: por producto, cobradas y por cobrar.",
       async execute() { return { ganancia_por_unidad: S.productos.map((p) => ({ producto: p.nombre, ganancia: p.ganancia || 0 })), ventas: S.ventas.slice(0, 100).map((v) => ({ fecha: fechaCorta(v.fecha), cliente: v.cliente, producto: v.producto, cantidad: v.cantidad, entrega: entregaDe(v), ganancia: entregaDe(v) === "caida" ? 0 : gan(v), cobrada: !!v.cobrada })) }; } },
     { name: "ver_clientes", description: "Lista los clientes con estado, datos de pedido y su último mensaje.",
-      async execute() { return S.clientes.slice(0, 60).map((c) => ({ nombre: c.nombre, estado: estadoInfo(c.estado)[1], pedido: c.pedido, ultimo: (c.historial || []).at(-1)?.texto?.slice(0, 160), ultimo_de: (c.historial || []).at(-1)?.de, actualizado: hora(c.updatedAt) })); } },
+      async execute() { return S.clientes.slice(0, 60).map((c) => ({ nombre: c.nombre, estado: estadoInfo(c.estado)[1], pedido: c.pedido, ultimo: (c.historial || []).at(-1)?.texto?.slice(0, 160), ultimo_de: (c.historial || []).at(-1)?.de, seguimiento: segFecha(c) ? segRel(segFecha(c)) + (c.seguimiento.nota ? " — " + c.seguimiento.nota : "") : null, actualizado: hora(c.updatedAt) })); } },
   ];
   $("asist-form").addEventListener("submit", async (ev) => {
     ev.preventDefault(); const t = $("asist-in").value.trim(); if (!t) return;
