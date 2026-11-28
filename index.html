@@ -71,6 +71,14 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 #lista-clientes li button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: transparent; padding: 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
 #lista-clientes li button[aria-current="true"] { background: var(--accent-soft); }
 .cname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cprod { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--pink); min-width: 0; }
+.cprod img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; flex: none; border: 1px solid var(--line); }
+.cprod span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cprod.none { color: var(--muted); font-weight: 400; font-style: italic; }
+#filtro-prod { margin: 0 12px 10px; width: calc(100% - 24px); font-size: 0.85rem; padding: 6px 8px; }
+.prod-pick { display: flex; gap: 8px; align-items: center; }
+.prod-pick img { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; border: 1px solid var(--line); flex: none; }
+.prod-pick select { flex: 1; min-width: 0; }
 .csnip { grid-column: 1 / -1; color: var(--muted); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pill { font-size: 0.72rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; align-self: center; letter-spacing: 0.02em; }
 .e-nuevo { background: var(--info-soft); color: var(--info); }
@@ -248,6 +256,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <label class="f">WhatsApp<input id="nuevo-tel" type="tel" placeholder="809 555 1234"></label>
         <div class="row"><button type="button" id="nuevo-cancelar" class="btn ghost sm">Cancelar</button><button class="btn primary sm">Crear cliente</button></div>
       </form>
+      <select id="filtro-prod" aria-label="Filtrar clientes por producto"><option value="">Todos los productos</option></select>
       <ul id="lista-clientes"><li class="list-empty">Cargando clientes…</li></ul>
     </aside>
 
@@ -270,7 +279,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <details class="panel pedido" id="pedido-box">
           <summary>Datos del pedido <small id="pedido-resumen">Sin datos todavía</small></summary>
           <div class="pedido-grid">
-            <label class="f">Producto<input id="p-producto" type="text"></label>
+            <label class="f">Producto de interés<span class="prod-pick"><img id="p-producto-img" alt="" hidden><select id="p-producto"></select></span></label>
             <label class="f">Nombre y apellido<input id="p-nombre" type="text"></label>
             <label class="f">Teléfono<input id="p-telefono" type="tel"></label>
             <label class="f">Provincia<input id="p-provincia" type="text"></label>
@@ -503,7 +512,9 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   function renderLista() {
     const ul = $("lista-clientes"); ul.replaceChildren();
     const q = $("buscar").value.trim().toLowerCase();
-    const list = S.clientes.filter((c) => !q || (c.nombre || "").toLowerCase().includes(q) || waNumber(c.telefono).includes(q.replace(/\D/g, "") || "§"));
+    const fp = $("filtro-prod").value;
+    const list = S.clientes.filter((c) => (!q || (c.nombre || "").toLowerCase().includes(q) || (c.pedido?.producto || "").toLowerCase().includes(q) || waNumber(c.telefono).includes(q.replace(/\D/g, "") || "§"))
+      && (!fp || (fp === "__none" ? !c.pedido?.producto : matchProd(c.pedido?.producto)?.id === fp)));
     if (!S.loaded.clientes) { ul.append(h("li", { class: "list-empty" }, "Cargando clientes…")); return; }
     if (!list.length) { ul.append(h("li", { class: "list-empty" }, q ? "Ningún cliente coincide." : "Aún no tienes clientes guardados. Toca «+ Nuevo» cuando te escriba alguien.")); return; }
     for (const c of list) {
@@ -511,6 +522,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
       const last = (c.historial || []).at(-1);
       ul.append(h("li", {}, h("button", { "aria-current": String(c.id === S.sel), onclick: () => select(c.id) },
         h("span", { class: "cname" }, c.nombre || "Sin nombre"), h("span", { class: "pill " + cls }, label),
+        (() => { const nm = c.pedido?.producto; const pr = matchProd(nm); return nm ? h("span", { class: "cprod" }, pr && fotoUrl(pr) ? h("img", { src: fotoUrl(pr), alt: "", loading: "lazy" }) : "🛍️", h("span", {}, pr ? pr.nombre : nm)) : h("span", { class: "cprod none" }, "Sin producto elegido"); })(),
         h("span", { class: "csnip" }, last ? (last.de === "tienda" ? "Tú: " : "") + last.texto : (c.telefono || "Sin mensajes"))
       )));
     }
@@ -530,7 +542,14 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     setVal("c-nombre", c.nombre); setVal("c-tel", c.telefono); setVal("c-estado", c.estado || "nuevo");
     $("c-wa").href = waLink(c.telefono);
     const p = c.pedido || {};
-    for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) setVal("p-" + k, p[k]);
+    for (const k of ["nombre", "telefono", "provincia", "sector", "calle"]) setVal("p-" + k, p[k]);
+    const ps = $("p-producto"), pr = matchProd(p.producto);
+    if (document.activeElement !== ps) {
+      ps.replaceChildren(h("option", { value: "" }, "— Elegir producto —"), ...S.productos.filter((x) => x.activo !== false || x === pr).map((x) => h("option", { value: x.id }, `${x.nombre} · ${money(x.precio)}`)),
+        p.producto && !pr ? h("option", { value: "__otro" }, p.producto + " (no está en el catálogo)") : null);
+      ps.value = pr ? pr.id : p.producto ? "__otro" : "";
+    }
+    const pimg = $("p-producto-img"); pimg.hidden = !(pr && fotoUrl(pr)); if (pr && fotoUrl(pr)) pimg.src = fotoUrl(pr);
     const faltan = ["nombre", "provincia", "sector", "calle"].filter((k) => !p[k]);
     $("pedido-resumen").textContent = !Object.values(p).some(Boolean) ? "Sin datos todavía" : faltan.length ? "Falta: " + faltan.join(", ") : "Completo ✓";
     const v = c.ventaId && S.ventas.find((x) => x.id === c.ventaId);
@@ -572,7 +591,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 
   function renderChips() {
     const box = $("chips"); box.replaceChildren();
-    for (const p of S.productos.filter((p) => p.activo !== false)) box.append(h("button", { class: "chip prod", onclick: () => addCard(p.nombre, p.mensaje || "", p.id) }, "📦 " + p.nombre));
+    for (const p of S.productos.filter((p) => p.activo !== false)) box.append(h("button", { class: "chip prod", onclick: () => { addCard(p.nombre, p.mensaje || "", p.id); const c = cliente(); if (c && !c.pedido?.producto) saveCliente(c.id, { pedido: { producto: p.nombre } }); } }, "📦 " + p.nombre));
     for (const t of S.plantillas) box.append(h("button", { class: "chip", onclick: () => addCard(t.titulo, personalizar(t.texto), null, true) }, t.titulo));
     if (!S.productos.length && !S.plantillas.length) box.append(h("span", { class: "hint" }, "Agrega productos y mensajes guardados para tenerlos aquí a un toque."));
   }
@@ -737,6 +756,12 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     $("form-nuevo").reset(); $("form-nuevo").hidden = true; select(ref.id); $("msg-in").focus();
   });
   $("buscar").addEventListener("input", renderLista);
+  $("filtro-prod").addEventListener("change", renderLista);
+  function fillFiltroProd() {
+    const sel = $("filtro-prod"), cur = sel.value;
+    sel.replaceChildren(h("option", { value: "" }, "Todos los productos"), ...S.productos.map((p) => h("option", { value: p.id }, "🛍️ " + p.nombre)), h("option", { value: "__none" }, "Sin producto elegido"));
+    sel.value = [...sel.options].some((o) => o.value === cur) ? cur : "";
+  }
   $("btn-back").addEventListener("click", () => select(null));
   $("c-estado").append(...ESTADOS.map(([k, l]) => h("option", { value: k }, l)));
   const timers = {};
@@ -748,9 +773,16 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   autoSave($("c-nombre"), (v) => ({ nombre: v }));
   autoSave($("c-tel"), (v) => ({ telefono: v }));
   $("c-estado").addEventListener("change", async (e) => { const c = cliente(); if (!c) return; const nuevo = e.target.value; await syncVenta(c, nuevo); saveCliente(c.id, { estado: nuevo }); });
-  for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) {
+  for (const k of ["nombre", "telefono", "provincia", "sector", "calle"]) {
     autoSave($("p-" + k), (v) => ({ pedido: { [k]: v } }));
   }
+  $("p-producto").addEventListener("change", async (e) => {
+    const c = cliente(); if (!c || e.target.value === "__otro") return;
+    const pr = S.productos.find((x) => x.id === e.target.value);
+    await saveCliente(c.id, { pedido: { producto: pr ? pr.nombre : "" } }, pr ? "Producto: " + pr.nombre + " ✓" : "Producto quitado");
+    const v = c.ventaId && S.ventas.find((x) => x.id === c.ventaId);
+    if (v && !v.cobrada && pr && v.productoId !== pr.id) updVenta(v.id, { productoId: pr.id, producto: pr.nombre, precio: Number(pr.precio) || 0, gananciaUnidad: Number(pr.ganancia) || 0 });
+  });
   $("btn-copiar-pedido").addEventListener("click", () => {
     const c = cliente(); if (!c) return; const p = c.pedido || {};
     const prod = S.productos.find((x) => x.nombre && p.producto && x.nombre.toLowerCase() === p.producto.toLowerCase());
@@ -824,7 +856,7 @@ Responde SOLO con JSON con esta forma:
       const patch = {};
       if (r && r.pedido && typeof r.pedido === "object") {
         const merged = { ...(c.pedido || {}) }; let changed = false;
-        for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) { const v = r.pedido[k]; if (typeof v === "string" && v.trim() && v.trim() !== merged[k]) { merged[k] = v.trim(); changed = true; } }
+        for (const k of ["producto", "nombre", "telefono", "provincia", "sector", "calle"]) { let v = r.pedido[k]; if (k === "producto" && typeof v === "string") v = matchProd(v)?.nombre || v; if (typeof v === "string" && v.trim() && v.trim() !== merged[k]) { merged[k] = v.trim(); changed = true; } }
         if (changed) patch.pedido = merged;
         if (changed && (!c.nombre || c.nombre === "Cliente nuevo") && merged.nombre) patch.nombre = merged.nombre;
         if (changed && !c.telefono && merged.telefono) patch.telefono = merged.telefono;
@@ -1153,7 +1185,7 @@ Responde SOLO con JSON con esta forma:
       S[name] = snap.docs.map((d) => ({ id: d.id, ...d.data() })); S.loaded[name] = true; done(snap); after();
     }, fail);
     sub("clientes", ["updatedAt", "desc"], () => { renderLista(); renderConv(); });
-    sub("productos", ["orden", "asc"], () => { renderProductos(); renderChips(); if (document.activeElement?.id?.startsWith("gp-")) return; renderGanancias(); });
+    sub("productos", ["orden", "asc"], () => { renderProductos(); renderChips(); fillFiltroProd(); renderLista(); renderConv(); if (document.activeElement?.id?.startsWith("gp-")) return; renderGanancias(); });
     sub("plantillas", ["orden", "asc"], () => { renderPlantillas(); renderChips(); });
     sub("ventas", ["fecha", "desc"], () => { renderGanancias(); renderConv(); });
     db.doc("config/tienda").onSnapshot((d) => {
