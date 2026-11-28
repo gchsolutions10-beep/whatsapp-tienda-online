@@ -127,6 +127,11 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 .chip.prod:hover { background: var(--pink-soft); }
 .chip:hover { background: var(--accent-soft); }
 
+.match { background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; }
+.chip.hit { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.save-form { display: grid; gap: 6px; background: var(--surface-2); border-radius: 10px; padding: 8px; }
+.save-form .row { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.claves { font-size: 0.78rem; color: var(--muted); }
 .ai-nota { font-size: 0.88rem; background: var(--info-soft); color: var(--info); border-radius: 8px; padding: 8px 12px; }
 .sugs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
 .sug { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -303,6 +308,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
               <button id="import-replace" class="btn primary sm" disabled>Reemplazar historial</button>
             </div>
           </div>
+          <div id="matches" class="quick match" hidden><span>⚡ Tus mensajes que encajan (sin gastar IA)</span><div id="match-chips" class="chips"></div></div>
           <div class="quick"><span>Respuestas rápidas</span><div id="chips" class="chips"></div></div>
         </div>
 
@@ -350,6 +356,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     <form class="panel editor" id="ed-plantillas" hidden>
       <label class="f">Cuándo se usa<input id="et-titulo" type="text" required placeholder="Ej.: Cuando preguntan por ubicación"></label>
       <label class="f">Mensaje<textarea id="et-texto"></textarea></label>
+      <label class="f">Palabras clave (separadas por coma) — si el cliente escribe una, este mensaje se sugiere solo, sin gastar IA<input id="et-claves" type="text" placeholder="cuánto tarda, cuándo llega, días"></label>
       <div class="row"><button type="button" class="btn ghost" data-cancel="plantillas">Cancelar</button><button class="btn primary">Guardar mensaje</button></div>
     </form>
     <div id="grid-plantillas" class="grid"></div>
@@ -531,7 +538,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     if (v) { const en = entregaDe(v); nv.className = "venta-nota" + (en === "entregada" && v.cobrada ? "" : " pend"); nv.textContent = en === "caida" ? `❌ Venta caída: ${v.producto || "producto"} · no suma ganancia` : en === "camino" ? `🚚 Venta en camino: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganarás ${usd(gan(v))} cuando se entregue` : `💰 Venta entregada: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganas ${usd(gan(v))} · ${v.cobrada ? "Cobrada ✓" : "Pendiente de cobro"}`; }
     const zs = zonasDe(c); const za = $("c-zona"); za.hidden = !zs.length;
     if (zs.length) za.textContent = `⚠️ No entregamos en ${zs.join(", ")}. Avísale al cliente antes de confirmar el pedido.`;
-    renderHist(c); renderSugs();
+    renderHist(c); renderSugs(); renderMatches();
   }
 
   function renderHist(c) {
@@ -566,7 +573,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   function renderChips() {
     const box = $("chips"); box.replaceChildren();
     for (const p of S.productos.filter((p) => p.activo !== false)) box.append(h("button", { class: "chip prod", onclick: () => addCard(p.nombre, p.mensaje || "", p.id) }, "📦 " + p.nombre));
-    for (const t of S.plantillas) box.append(h("button", { class: "chip", onclick: () => addCard(t.titulo, personalizar(t.texto)) }, t.titulo));
+    for (const t of S.plantillas) box.append(h("button", { class: "chip", onclick: () => addCard(t.titulo, personalizar(t.texto), null, true) }, t.titulo));
     if (!S.productos.length && !S.plantillas.length) box.append(h("span", { class: "hint" }, "Agrega productos y mensajes guardados para tenerlos aquí a un toque."));
   }
   function personalizar(t) {
@@ -575,9 +582,9 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     return primer ? String(t || "").replace(/\bMar[ií]a\b/g, primer) : String(t || "");
   }
 
-  function addCard(titulo, texto, prodId) {
+  function addCard(titulo, texto, prodId, plantilla) {
     if (!S.sel) return;
-    (S.sugs[S.sel] ||= []).unshift({ titulo, texto, enviada: false, prodId });
+    (S.sugs[S.sel] ||= []).unshift({ titulo, texto, enviada: false, prodId, plantilla: plantilla || !!prodId });
     renderSugs();
   }
 
@@ -597,10 +604,19 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
       box.append(h("div", { class: "sug" + (s.enviada ? " sent" : "") },
         h("h3", {}, s.titulo || "Respuesta", s.enviada ? h("span", { class: "sent-tag" }, "Enviada ✓") : null),
         ta,
+        s.guardando ? (() => {
+          const ti = h("input", { type: "text", value: s.titulo || "", "aria-label": "Nombre del mensaje" });
+          const cl = h("input", { type: "text", value: s.claves || "", placeholder: "palabras clave, separadas por coma", "aria-label": "Palabras clave" });
+          return h("div", { class: "save-form" }, h("label", { class: "f" }, "Nombre del mensaje", ti), h("label", { class: "f" }, "Palabras clave del cliente (para sugerirlo sin IA)", cl),
+            h("div", { class: "row" }, h("button", { class: "btn sm ghost", onclick: () => { s.guardando = false; renderSugs(); } }, "Cancelar"),
+              h("button", { class: "btn sm primary", onclick: async () => { const id = await saveItem("plantillas", null, { titulo: ti.value.trim() || "Mensaje", texto: s.texto, claves: cl.value.trim(), orden: 99 }); if (id) { s.guardando = false; s.guardada = true; renderSugs(); toast("⭐ Guardado en tus mensajes"); } } }, "Guardar")));
+        })() : null,
         (() => { const p = (s.prodId && S.productos.find((x) => x.id === s.prodId)) || prodEnTexto(s.texto); return p && fotoUrl(p) ? fotoBox(p) : null; })(),
         h("div", { class: "acts" }, wa,
           h("button", { class: "btn sm", onclick: async () => { if (await copy(s.texto, ta)) marcar(); } }, "Copiar"),
           !s.enviada ? h("button", { class: "btn sm ghost", onclick: marcar }, "Marcar enviada") : null,
+          !s.plantilla && !s.guardada ? h("button", { class: "btn sm ghost", onclick: () => { s.guardando = true; renderSugs(); } }, "⭐ Guardar como mensaje") : null,
+          s.guardada ? h("span", { class: "sent-tag" }, "⭐ Guardado") : null,
           h("button", { class: "btn sm ghost", onclick: () => { list.splice(i, 1); renderSugs(); } }, "Quitar"))
       ));
     });
@@ -764,7 +780,8 @@ Catálogo completo: ${cfg.catalogo || "https://wa.me/c/18297031998"}
 Tono: cercano, con emojis y con respeto, como habla una vendedora dominicana amable. Mensajes cortos, fáciles de leer en el celular. Puedes usar *negritas* de WhatsApp con moderación.
 Reglas:
 - Usa SOLO los productos y precios de abajo. Nunca inventes productos, precios, descuentos, tiempos ni promesas.
-- Si existe un mensaje guardado que encaja, úsalo como base respetando su redacción.
+- Si existe un mensaje guardado que encaja, úsalo como base respetando su redacción y su formato.
+- Formato: primero responde la pregunta, luego beneficios en lista corta con emojis, y al pedir los datos usa SIEMPRE esta lista numerada: 1️⃣ Nombre y apellido 2️⃣ Provincia 3️⃣ Sector 4️⃣ Calle y referencia 5️⃣ Número de teléfono (pide solo los que falten, cada uno en su línea).
 - El objetivo es cerrar la venta: pedir Nombre y apellido, Provincia, sector, calle y número de teléfono.
 - Para suplementos no hagas promesas médicas ni de curación. Para productos íntimos sé discreto y respetuoso.
 - Si el cliente pregunta algo que no está en la información, responde con lo que sí sabes y sugiere al vendedor confirmar ese punto.
@@ -794,14 +811,14 @@ ${hist || "(vacía)"}
 
 Tarea: escribe ${otra ? "3 respuestas NUEVAS y distintas a las anteriores" : "2 o 3 opciones"} de respuesta al último mensaje del cliente, listas para enviar por WhatsApp. Además extrae los datos de pedido que el cliente haya dado en toda la conversación.
 Responde SOLO con JSON con esta forma:
-{"respuestas":[{"titulo":"nombre corto de la opción","texto":"mensaje completo"}],"pedido":{"producto":"","nombre":"","telefono":"","provincia":"","sector":"","calle":""},"estado":"nuevo|interesado|datos|confirmado|entregado|perdido","nota":"un consejo de una línea para el vendedor, o vacío"}`;
+{"respuestas":[{"titulo":"nombre corto de la opción","texto":"mensaje completo","claves":"3 a 6 palabras o frases cortas que escribiría un cliente para que esta respuesta aplique, separadas por coma"}],"pedido":{"producto":"","nombre":"","telefono":"","provincia":"","sector":"","calle":""},"estado":"nuevo|interesado|datos|confirmado|entregado|perdido","nota":"un consejo de una línea para el vendedor, o vacío"}`;
     const list = (S.sugs[c.id] ||= []);
     list.unshift({ loading: true }); renderSugs();
     const btn = $("btn-sugerir"); btn.disabled = true; $("btn-otra").disabled = true;
     try {
       const r = await sample.json(prompt, { cache: false });
       list.splice(list.findIndex((s) => s.loading), 1);
-      const nuevas = (Array.isArray(r && r.respuestas) ? r.respuestas : []).filter((x) => x && x.texto).map((x) => ({ titulo: String(x.titulo || "Respuesta"), texto: String(x.texto), enviada: false }));
+      const nuevas = (Array.isArray(r && r.respuestas) ? r.respuestas : []).filter((x) => x && x.texto).map((x) => ({ titulo: String(x.titulo || "Respuesta"), texto: String(x.texto), claves: String(x.claves || ""), enviada: false }));
       S.sugs[c.id] = [...nuevas, ...list.filter((s) => s.enviada)].slice(0, 9);
       S.notas[c.id] = r && r.nota ? String(r.nota) : "";
       const patch = {};
@@ -822,6 +839,31 @@ Responde SOLO con JSON con esta forma:
   }
   $("btn-sugerir").addEventListener("click", () => sugerir(false));
   $("btn-otra").addEventListener("click", () => sugerir(true));
+  // ---------- coincidencias locales (sin IA) ----------
+  function coincidencias(txt) {
+    const t = " " + norm(txt).replace(/[^a-z0-9ñ ]+/g, " ").replace(/\s+/g, " ") + " ";
+    if (t.trim().length < 2) return [];
+    const hits = [];
+    for (const p of S.productos.filter((x) => x.activo !== false)) {
+      const claves = [...norm(p.nombre).split(/\s+/).filter((w) => w.length >= 3), ...String(p.claves || "").split(",")].map((w) => norm(w).trim()).filter(Boolean);
+      const score = claves.filter((k) => t.includes(" " + k + " ") || (k.length > 4 && t.includes(k))).length;
+      if (score) hits.push({ score: score + 1, titulo: "📦 " + p.nombre, add: () => addCard(p.nombre, p.mensaje || "", p.id) });
+    }
+    for (const pl of S.plantillas) {
+      const claves = String(pl.claves || "").split(",").map((w) => norm(w).replace(/[^a-z0-9ñ ]+/g, " ").trim()).filter(Boolean);
+      const score = claves.filter((k) => t.includes(" " + k + " ") || (k.length > 5 && t.includes(k))).length;
+      if (score) hits.push({ score, titulo: pl.titulo, add: () => addCard(pl.titulo, personalizar(pl.texto), null, true) });
+    }
+    return hits.sort((a, b) => b.score - a.score).slice(0, 4);
+  }
+  function renderMatches() {
+    const c = cliente(); const typed = $("msg-in").value;
+    const last = typed.trim() ? typed : ((c && c.historial) || []).filter((m) => m.de !== "tienda").slice(-1)[0]?.texto || "";
+    const hits = coincidencias(last);
+    $("matches").hidden = !hits.length;
+    $("match-chips").replaceChildren(...hits.map((x) => h("button", { class: "chip hit", onclick: x.add }, x.titulo)));
+  }
+  let matchT; $("msg-in").addEventListener("input", () => { clearTimeout(matchT); matchT = setTimeout(renderMatches, 300); });
   $("msg-in").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sugerir(false); } });
 
   // ---------- catalog: productos & plantillas ----------
@@ -830,7 +872,7 @@ Responde SOLO con JSON con esta forma:
     editing[kind] = item ? item.id : null;
     const f = $("ed-" + kind); f.hidden = false;
     if (kind === "productos") { editFoto = { id: item?.foto || "", file: null }; $("ep-foto").value = ""; pintarFotoEd(); $("ep-nombre").value = item?.nombre || ""; $("ep-precio").value = item?.precio ?? ""; $("ep-ganancia").value = item?.ganancia ?? ""; $("ep-mensaje").value = item?.mensaje || ""; $("ep-notas").value = item?.notas || ""; $("ep-activo").checked = item ? item.activo !== false : true; $("ep-nombre").focus(); }
-    else { $("et-titulo").value = item?.titulo || ""; $("et-texto").value = item?.texto || ""; $("et-titulo").focus(); }
+    else { $("et-titulo").value = item?.titulo || ""; $("et-texto").value = item?.texto || ""; $("et-claves").value = item?.claves || ""; $("et-titulo").focus(); }
     f.scrollIntoView({ block: "nearest" });
   }
   document.querySelectorAll("[data-new]").forEach((b) => b.addEventListener("click", () => openEditor(b.dataset.new, null)));
@@ -863,7 +905,7 @@ Responde SOLO con JSON con esta forma:
   });
   $("ed-plantillas").addEventListener("submit", async (ev) => {
     ev.preventDefault();
-    const ok = await saveItem("plantillas", editing.plantillas, { titulo: $("et-titulo").value.trim(), texto: $("et-texto").value });
+    const ok = await saveItem("plantillas", editing.plantillas, { titulo: $("et-titulo").value.trim(), texto: $("et-texto").value, claves: $("et-claves").value.trim(), orden: (S.plantillas.find((x) => x.id === editing.plantillas) || {}).orden ?? 99 });
     if (ok) { $("ed-plantillas").hidden = true; toast("Mensaje guardado"); }
   });
   function delBtn(kind, id) {
@@ -890,6 +932,7 @@ Responde SOLO con JSON con esta forma:
     if (!S.plantillas.length) return g.append(h("div", { class: "panel empty" }, h("h2", {}, "Aún no hay mensajes guardados"), h("p", {}, "Guarda aquí tus respuestas de siempre: bienvenida, tiempo de entrega, ubicación…")));
     for (const t of S.plantillas) g.append(h("article", { class: "card" },
       h("h3", {}, t.titulo || "Sin título"), h("pre", {}, t.texto || ""),
+      t.claves ? h("span", { class: "claves" }, "⚡ Se sugiere con: " + t.claves) : null,
       h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => openEditor("plantillas", t) }, "Editar"), h("button", { class: "btn sm", onclick: () => copy(t.texto || "") }, "Copiar"), delBtn("plantillas", t.id))));
   }
 
@@ -1064,8 +1107,8 @@ Responde SOLO con JSON con esta forma:
       inputSchema: { type: "object", properties: { id: { type: "string", description: "id del producto existente (vacío para crear)" }, nombre: { type: "string" }, precio: { type: "number", description: "precio en pesos dominicanos" }, mensaje: { type: "string", description: "mensaje de información para WhatsApp" }, notas: { type: "string" }, activo: { type: "boolean" } }, required: ["nombre"] },
       async execute(i) { const prev = i.id ? S.productos.find((p) => p.id === i.id) : null; const id = await saveItem("productos", prev ? prev.id : null, { nombre: String(i.nombre), precio: Number(i.precio ?? prev?.precio ?? 0), mensaje: String(i.mensaje ?? prev?.mensaje ?? ""), notas: String(i.notas ?? prev?.notas ?? ""), activo: i.activo ?? prev?.activo ?? true, foto: prev?.foto || "", orden: prev?.orden ?? 99, ganancia: Number(prev?.ganancia ?? 0) }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
     { name: "guardar_mensaje", description: "Crea o actualiza un mensaje guardado (plantilla). Para actualizar, pasa el id.",
-      inputSchema: { type: "object", properties: { id: { type: "string" }, titulo: { type: "string" }, texto: { type: "string" } }, required: ["titulo", "texto"] },
-      async execute(i) { const prev = i.id ? S.plantillas.find((p) => p.id === i.id) : null; const id = await saveItem("plantillas", prev ? prev.id : null, { titulo: String(i.titulo), texto: String(i.texto) }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
+      inputSchema: { type: "object", properties: { id: { type: "string" }, titulo: { type: "string" }, texto: { type: "string" }, claves: { type: "string", description: "palabras clave separadas por coma que, si el cliente las escribe, sugieren este mensaje" } }, required: ["titulo", "texto"] },
+      async execute(i) { const prev = i.id ? S.plantillas.find((p) => p.id === i.id) : null; const id = await saveItem("plantillas", prev ? prev.id : null, { titulo: String(i.titulo), texto: String(i.texto), claves: String(i.claves ?? prev?.claves ?? ""), orden: prev?.orden ?? 99 }); if (!id) throw new Error("No se pudo guardar"); return { ok: true, id }; } },
     { name: "ver_ganancias", description: "Resumen de ventas y ganancias del dueño: por producto, cobradas y por cobrar.",
       async execute() { return { ganancia_por_unidad: S.productos.map((p) => ({ producto: p.nombre, ganancia: p.ganancia || 0 })), ventas: S.ventas.slice(0, 100).map((v) => ({ fecha: fechaCorta(v.fecha), cliente: v.cliente, producto: v.producto, cantidad: v.cantidad, entrega: entregaDe(v), ganancia: entregaDe(v) === "caida" ? 0 : gan(v), cobrada: !!v.cobrada })) }; } },
     { name: "ver_clientes", description: "Lista los clientes con estado, datos de pedido y su último mensaje.",
