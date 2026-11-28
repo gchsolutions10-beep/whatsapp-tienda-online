@@ -482,6 +482,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  // Nunca mostrar "null"/"undefined" cuando una parte opcional no existe
+  const _rc = Element.prototype.replaceChildren;
+  Element.prototype.replaceChildren = function (...kids) { return _rc.apply(this, kids.filter((k) => k != null && k !== false)); };
+  const _ap = Element.prototype.append;
+  Element.prototype.append = function (...kids) { return _ap.apply(this, kids.filter((k) => k != null && k !== false)); };
   const ESTADOS = [
     ["nuevo", "Nuevo", "e-nuevo"], ["interesado", "Interesado", "e-interesado"], ["datos", "Esperando datos", "e-datos"],
     ["confirmado", "Confirmado 🚚", "e-confirmado"], ["entregado", "Entregado ✅", "e-entregado"], ["caido", "Se cayó ❌", "e-perdido"], ["perdido", "No compró", "e-perdido"],
