@@ -323,7 +323,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <label class="f">Nombre<input id="ep-nombre" type="text" required></label>
         <label class="f">Precio (RD$)<input id="ep-precio" type="number" min="0" step="1"></label>
       </div>
-      <label class="f">Tu ganancia por unidad (RD$) — solo la ves tú, no se le dice al cliente<input id="ep-ganancia" type="number" min="0" step="1"></label>
+      <label class="f">Tu ganancia por unidad (US$) — solo la ves tú, no se le dice al cliente<input id="ep-ganancia" type="number" min="0" step="0.01"></label>
       <label class="f">Mensaje de información<textarea id="ep-mensaje"></textarea></label>
       <div class="foto-ed" id="ep-foto-box">
         <img id="ep-foto-prev" alt="Foto del producto" hidden>
@@ -365,7 +365,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
 
     <div class="panel">
       <div class="sec-head"><h3>Ganancia por producto</h3><span class="hint">Escribe cuánto ganas por cada unidad. Se guarda solo.</span></div>
-      <div class="tbl"><table><thead><tr><th>Producto</th><th class="num">Precio</th><th class="num">Ganas por unidad</th><th class="num">Entregadas</th><th class="num">Ganancia</th></tr></thead><tbody id="g-prod"></tbody></table></div>
+      <div class="tbl"><table><thead><tr><th>Producto</th><th class="num">Precio</th><th class="num">Ganas por unidad (US$)</th><th class="num">Entregadas</th><th class="num">Ganancia (US$)</th></tr></thead><tbody id="g-prod"></tbody></table></div>
     </div>
 
     <div class="panel">
@@ -386,7 +386,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
         <label class="f">Entrega<select id="gf-entrega"><option value="entregada">Entregada</option><option value="camino">En camino</option></select></label>
         <div class="row" style="display:flex;gap:6px"><button type="button" id="gf-cancel" class="btn ghost sm">Cancelar</button><button class="btn primary sm">Guardar</button></div>
       </form>
-      <div class="tbl"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th class="num">Cant.</th><th>Entrega</th><th class="num">Ganancia</th><th>Cobro</th><th></th></tr></thead><tbody id="g-ventas"></tbody><tfoot id="g-foot"></tfoot></table></div>
+      <div class="tbl"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Producto</th><th class="num">Cant.</th><th>Entrega</th><th class="num">Ganancia (US$)</th><th>Cobro</th><th></th></tr></thead><tbody id="g-ventas"></tbody><tfoot id="g-foot"></tfoot></table></div>
     </div>
   </section>
 
@@ -433,6 +433,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2600); }
   function status(msg) { const s = $("status"); s.textContent = msg || ""; s.hidden = !msg; }
   const money = (n) => "RD$" + Number(n || 0).toLocaleString("en-US");
+  const usd = (n) => "US$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   const hora = (ts) => { try { const d = new Date(ts); return d.toLocaleDateString("es-DO", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("es-DO", { hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
   function waNumber(raw) {
     let d = String(raw || "").replace(/\D/g, "");
@@ -527,7 +528,7 @@ label.f { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; co
     $("pedido-resumen").textContent = !Object.values(p).some(Boolean) ? "Sin datos todavía" : faltan.length ? "Falta: " + faltan.join(", ") : "Completo ✓";
     const v = c.ventaId && S.ventas.find((x) => x.id === c.ventaId);
     const nv = $("c-venta"); nv.hidden = !v;
-    if (v) { const en = entregaDe(v); nv.className = "venta-nota" + (en === "entregada" && v.cobrada ? "" : " pend"); nv.textContent = en === "caida" ? `❌ Venta caída: ${v.producto || "producto"} · no suma ganancia` : en === "camino" ? `🚚 Venta en camino: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganarás ${money(gan(v))} cuando se entregue` : `💰 Venta entregada: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganas ${money(gan(v))} · ${v.cobrada ? "Cobrada ✓" : "Pendiente de cobro"}`; }
+    if (v) { const en = entregaDe(v); nv.className = "venta-nota" + (en === "entregada" && v.cobrada ? "" : " pend"); nv.textContent = en === "caida" ? `❌ Venta caída: ${v.producto || "producto"} · no suma ganancia` : en === "camino" ? `🚚 Venta en camino: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganarás ${usd(gan(v))} cuando se entregue` : `💰 Venta entregada: ${v.producto || "producto sin elegir"} × ${v.cantidad || 1} · Ganas ${usd(gan(v))} · ${v.cobrada ? "Cobrada ✓" : "Pendiente de cobro"}`; }
     const zs = zonasDe(c); const za = $("c-zona"); za.hidden = !zs.length;
     if (zs.length) za.textContent = `⚠️ No entregamos en ${zs.join(", ")}. Avísale al cliente antes de confirmar el pedido.`;
     renderHist(c); renderSugs();
@@ -878,7 +879,7 @@ Responde SOLO con JSON con esta forma:
     for (const p of S.productos) g.append(h("article", { class: "card" + (p.activo === false ? " off" : "") },
       fotoUrl(p) ? h("img", { class: "thumb", src: fotoUrl(p), alt: "Foto de " + (p.nombre || "producto"), loading: "lazy" }) : null,
       h("div", { class: "card-top" }, h("h3", {}, p.nombre || "Sin nombre"), h("span", { class: "price" }, money(p.precio))),
-      h("span", { class: "hint" }, p.ganancia ? "Ganas " + money(p.ganancia) + " por unidad" : "Ganancia sin definir"),
+      h("span", { class: "hint" }, p.ganancia ? "Ganas " + usd(p.ganancia) + " por unidad" : "Ganancia sin definir"),
       p.activo === false ? h("span", { class: "pill e-perdido" }, "No disponible") : null,
       h("pre", {}, p.mensaje || "Sin mensaje"),
       h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => openEditor("productos", p) }, "Editar"), h("button", { class: "btn sm", onclick: (e) => copy(p.mensaje || "") }, "Copiar mensaje"), fotoUrl(p) ? h("button", { class: "btn sm", onclick: () => copiarFoto(p) }, "Copiar foto") : null, delBtn("productos", p.id))));
@@ -926,12 +927,12 @@ Responde SOLO con JSON con esta forma:
     const v = c.ventaId && S.ventas.find((x) => x.id === c.ventaId);
     const en = ENTREGA_DE_ESTADO[nuevo];
     if (en) {
-      if (v) { if (entregaDe(v) !== en) { await updVenta(v.id, { entrega: en, ...(en === "caida" ? { cobrada: false, fechaCobro: null } : {}) }); toast(en === "caida" ? "Venta marcada como caída ❌ (no suma)" : en === "entregada" ? `Venta entregada ✅ Ganas ${money(gan(v))}` : "Venta en camino 🚚"); } return; }
+      if (v) { if (entregaDe(v) !== en) { await updVenta(v.id, { entrega: en, ...(en === "caida" ? { cobrada: false, fechaCobro: null } : {}) }); toast(en === "caida" ? "Venta marcada como caída ❌ (no suma)" : en === "entregada" ? `Venta entregada ✅ Ganas ${usd(gan(v))}` : "Venta en camino 🚚"); } return; }
       if (en === "caida") return;
       if (zonasDe(c).length) toast("⚠️ Ojo: este cliente está en una zona donde no entregamos");
       const p = matchProd(c.pedido && c.pedido.producto);
       const id = await crearVenta({ entrega: en, clienteId: c.id, cliente: (c.pedido && c.pedido.nombre) || c.nombre || "", productoId: p ? p.id : "", producto: p ? p.nombre : (c.pedido && c.pedido.producto) || "", precio: p ? Number(p.precio) || 0 : 0, gananciaUnidad: p ? Number(p.ganancia) || 0 : 0, fecha: Date.now() });
-      if (id) { await saveCliente(c.id, { ventaId: id }); toast(!p ? "Venta registrada. Elige el producto en Ganancias." : en === "camino" ? `Venta en camino 🚚 Ganarás ${money(p.ganancia)} al entregar` : `Venta entregada ✅ Ganas ${money(p.ganancia)}`); }
+      if (id) { await saveCliente(c.id, { ventaId: id }); toast(!p ? "Venta registrada. Elige el producto en Ganancias." : en === "camino" ? `Venta en camino 🚚 Ganarás ${usd(p.ganancia)} al entregar` : `Venta entregada ✅ Ganas ${usd(p.ganancia)}`); }
     } else if (v) {
       if (!v.cobrada) { try { await db.doc("ventas/" + v.id).delete(); toast("Venta quitada de Ganancias"); } catch { toast("No se pudo quitar la venta"); } }
       await saveCliente(c.id, { ventaId: null });
@@ -960,18 +961,18 @@ Responde SOLO con JSON con esta forma:
     const efect = vs.length + caidas.length ? Math.round((vs.length / (vs.length + caidas.length)) * 100) : null;
     const tile = (cls, label, val, sub) => h("div", { class: "tile " + cls }, h("span", {}, label), h("b", {}, val), sub ? h("small", {}, sub) : null);
     $("g-tiles").replaceChildren(
-      tile("", "En camino 🚚", String(camino.length), "ganarías " + money(sum(camino, gan))),
+      tile("", "En camino 🚚", String(camino.length), "ganarías " + usd(sum(camino, gan))),
       tile("", "Entregadas ✅", String(unidades), "vendido " + money(vendido)),
-      tile("hi", "Tu ganancia", money(total), "solo ventas entregadas"),
-      tile("ok", "Cobrado", money(cob)),
-      tile("warn", "Por cobrar", money(pend)),
+      tile("hi", "Tu ganancia", usd(total), "solo ventas entregadas"),
+      tile("ok", "Cobrado", usd(cob)),
+      tile("warn", "Por cobrar", usd(pend)),
       tile("", "Caídas ❌", String(caidas.length), efect == null ? "" : efect + "% de entregas efectivas"));
     // por producto
     const tb = $("g-prod"); tb.replaceChildren();
     if (!S.productos.length) tb.append(h("tr", {}, h("td", { colspan: "5", class: "hint" }, "Agrega productos para definir tus ganancias.")));
     for (const p of S.productos) {
       const pv = vs.filter((v) => v.productoId === p.id);
-      const inp = h("input", { type: "number", min: "0", step: "1", value: p.ganancia ?? "", placeholder: "0", "aria-label": "Ganancia por unidad de " + p.nombre, id: "gp-" + p.id });
+      const inp = h("input", { type: "number", min: "0", step: "0.01", value: p.ganancia ?? "", placeholder: "0", "aria-label": "Ganancia por unidad de " + p.nombre, id: "gp-" + p.id });
       inp.addEventListener("change", async () => {
         const val = Number(inp.value) || 0;
         try { await db.doc("productos/" + p.id).update({ ganancia: val }); } catch { return toast("No se pudo guardar"); }
@@ -980,7 +981,7 @@ Responde SOLO con JSON con esta forma:
         toast("Ganancia guardada ✓" + (afect.length ? ` · ${afect.length} venta(s) por cobrar actualizadas` : ""));
       });
       tb.append(h("tr", {}, h("td", {}, p.nombre), h("td", { class: "num" }, money(p.precio)), h("td", { class: "num" }, inp),
-        h("td", { class: "num" }, String(sum(pv, (v) => Number(v.cantidad) || 1))), h("td", { class: "num" }, money(sum(pv, gan)))));
+        h("td", { class: "num" }, String(sum(pv, (v) => Number(v.cantidad) || 1))), h("td", { class: "num" }, usd(sum(pv, gan)))));
     }
     // ventas
     const f = $("g-filtro").value;
@@ -1010,9 +1011,9 @@ Responde SOLO con JSON con esta forma:
         h("button", { class: "mini", onclick: resetDel }, "No")) }, "Eliminar"));
       resetDel();
       body.append(h("tr", { class: v.cobrada ? "cobrada" : "" }, h("td", {}, fechaCorta(v.fecha)), h("td", {}, v.cliente || "—"), h("td", {}, sel), h("td", { class: "num" }, cant), h("td", {}, ent),
-        h("td", { class: "num" }, en === "caida" ? "—" : money(gan(v))), h("td", {}, h("label", { class: "cobro" }, chk, en !== "entregada" ? (en === "caida" ? "No aplica" : "Al entregar") : v.cobrada ? "Cobrada " + (v.fechaCobro ? fechaCorta(v.fechaCobro) : "") : "Pendiente")), h("td", {}, del)));
+        h("td", { class: "num" }, en === "caida" ? "—" : usd(gan(v))), h("td", {}, h("label", { class: "cobro" }, chk, en !== "entregada" ? (en === "caida" ? "No aplica" : "Al entregar") : v.cobrada ? "Cobrada " + (v.fechaCobro ? fechaCorta(v.fechaCobro) : "") : "Pendiente")), h("td", {}, del)));
     }
-    $("g-foot").replaceChildren(lista.length ? h("tr", {}, h("td", { colspan: "5" }, "Total (" + lista.length + ")"), h("td", { class: "num" }, money(sum(lista.filter((v) => entregaDe(v) !== "caida"), gan))), h("td", { colspan: "2" })) : "");
+    $("g-foot").replaceChildren(lista.length ? h("tr", {}, h("td", { colspan: "5" }, "Total (" + lista.length + ")"), h("td", { class: "num" }, usd(sum(lista.filter((v) => entregaDe(v) !== "caida"), gan))), h("td", { colspan: "2" })) : "");
     $("gf-producto").replaceChildren(...S.productos.map((p) => h("option", { value: p.id }, p.nombre)));
   }
   $("g-periodo").addEventListener("change", renderGanancias);
@@ -1031,8 +1032,8 @@ Responde SOLO con JSON con esta forma:
     const pend = S.ventas.filter((v) => enPeriodo(v.fecha) && !v.cobrada && entregaDe(v) === "entregada").sort((a, b) => a.fecha - b.fecha);
     if (!pend.length) return toast("No hay ventas por cobrar en este periodo");
     const txt = [`🧾 Ventas por cobrar — ${S.config.nombre || "Trendy's Store"}`, "",
-      ...pend.map((v) => `• ${fechaCorta(v.fecha)} · ${v.cliente || "Cliente"} · ${v.producto || "Producto"} x${v.cantidad || 1} → ${money(gan(v))}`),
-      "", `💰 Total: ${money(pend.reduce((a, v) => a + gan(v), 0))} (${pend.length} ${pend.length === 1 ? "venta" : "ventas"})`].join("\n");
+      ...pend.map((v) => `• ${fechaCorta(v.fecha)} · ${v.cliente || "Cliente"} · ${v.producto || "Producto"} x${v.cantidad || 1} → ${usd(gan(v))}`),
+      "", `💰 Total: ${usd(pend.reduce((a, v) => a + gan(v), 0))} (${pend.length} ${pend.length === 1 ? "venta" : "ventas"})`].join("\n");
     copy(txt);
   });
   const btnTodas = $("g-todas");
@@ -1040,7 +1041,7 @@ Responde SOLO con JSON con esta forma:
   btnTodas.addEventListener("click", () => {
     const pend = S.ventas.filter((v) => enPeriodo(v.fecha) && !v.cobrada && entregaDe(v) === "entregada");
     if (!pend.length) return toast("No hay ventas entregadas por cobrar en este periodo");
-    $("g-todas-wrap").replaceChildren(h("span", { class: "confirm" }, `¿Marcar ${pend.length} como cobradas (${money(pend.reduce((a, v) => a + gan(v), 0))})?`,
+    $("g-todas-wrap").replaceChildren(h("span", { class: "confirm" }, `¿Marcar ${pend.length} como cobradas (${usd(pend.reduce((a, v) => a + gan(v), 0))})?`,
       h("button", { class: "btn sm", onclick: () => { const t = Date.now(); for (const v of pend) updVenta(v.id, { cobrada: true, fechaCobro: t }); toast("Listo, todo cobrado ✓"); resetTodas(); } }, "Sí"),
       h("button", { class: "btn sm ghost", onclick: resetTodas }, "No")));
   });
